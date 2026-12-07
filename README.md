@@ -109,6 +109,13 @@ scope and a visual for each control as it moves.
   wave instead of its name, with a doodle line for DRAW and a stepped line for random.
 - **Sync** restarts oscillator 2 with every cycle of oscillator 1. With Sync on, the
   Mod page's Env>Pitch moves oscillator 2 only, which gives the classic sync sweep.
+- **Detune By** (Engine page 2, encoder 2) chooses what oscillator 2's Detune knob
+  counts in. CENTS (the default) is a share of the note: up to 100 cents either way, and
+  the beating against oscillator 1 doubles in speed with every octave up. Hz is a fixed
+  distance: up to 10 Hz either way, and the beating is the same speed on every note
+  (+2 Hz beats twice a second from the bottom of the keyboard to the top). Both are
+  fine near the centre of the knob. The Detune picture says which, under the beats.
+  Unison detune and sub detune stay in cents.
 - **X-Mod** lets oscillator 2 bend oscillator 1's phase, even with oscillator 2's
   fader down.
 - **Arp** has its own section: Mode, Octaves, Tempo, Gate, Hold and Chord.
@@ -210,7 +217,7 @@ encoder restores its default.
 | FX 2 | 2: Vocoder | amount, formant, consonants, smooth |
 | Mod | Mod | LFO fade-in, velocity to cutoff, filter envelope to pitch, duck |
 | Engine | 1: Voice | unison detune, sub detune, bend range, filter slope (12 dB, 24 dB, ladder) |
-| Engine | 2: Osc engines | osc 1 Color, (empty), osc 2 Macro, osc 2 Color |
+| Engine | 2: Osc engines | osc 1 Color, Detune By (cents, Hz), osc 2 Macro, osc 2 Color |
 | Engine | 3: Draw | the patch's drawing (see "The drawn wave") |
 | Patch | 1: Patch | slot (push to load), save here (push), guide lights, manual (push) |
 | Patch | 2: Name | cursor, (empty), letter, (empty) |

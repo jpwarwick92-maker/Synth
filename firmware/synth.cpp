@@ -45,7 +45,8 @@ struct Synth::Patch {
   uint8_t eng1, eng2;
   bool slope24, ladder, driveOn;
   float oct1, oct2;      // semitones
-  float detune2;         // semitones
+  float detune2;         // semitones (Detune counting in cents)
+  float detuneHz2;       // Hz added to oscillator 2 (Detune counting in Hz)
   float macro1, macro2;  // 0..1: each oscillator's main timbre control
   float color1, color2;  // 0..1: its second one, where the engine has one
   float mix[4];          // osc1, osc2, sub, noise
@@ -1178,7 +1179,9 @@ void Synth::derive(Patch& p, int len) {
   p.eng2 = (uint8_t)gParams.step(P_OSC2_ENGINE);
   p.oct1 = (float)(gParams.step(P_OSC1_OCTAVE) - 2) * 12.0f;
   p.oct2 = (float)(gParams.step(P_OSC2_OCTAVE) - 2) * 12.0f;
-  p.detune2 = mapDetuneCents(sm[P_OSC2_DETUNE]) * 0.01f;
+  bool detuneHz = gParams.step(P_DETUNE_MODE) == DETUNE_HZ;
+  p.detune2 = detuneHz ? 0.0f : mapDetuneCents(sm[P_OSC2_DETUNE]) * 0.01f;
+  p.detuneHz2 = detuneHz ? mapDetuneHz(sm[P_OSC2_DETUNE]) : 0.0f;
   p.macro1 = sm[P_OSC1_MACRO];
   p.macro2 = gParams.frac(P_OSC2_MACRO);
   p.color1 = gParams.frac(P_OSC1_COLOR);
@@ -1480,7 +1483,10 @@ void Synth::renderVoice(Voice& v, int index, const Patch& p, float* outL, float*
   float base2 = base + drift2 + sweep;
   float invSr = 1.0f / sr_;
   float inc1 = minf(440.0f * exp2f_((base1 + p.oct1) * (1.0f / 12.0f)) * invSr, 0.45f);
-  float inc2 = minf(440.0f * exp2f_((base2 + p.oct2 + p.detune2) * (1.0f / 12.0f)) * invSr, 0.45f);
+  // Detune in Hz is added after the pitch is worked out, so oscillator 2 sits
+  // the same distance from oscillator 1 on every note. Never below 1 Hz: the
+  // engines divide by the increment, and the pluck's string length is its inverse.
+  float inc2 = clampf((440.0f * exp2f_((base2 + p.oct2 + p.detune2) * (1.0f / 12.0f)) + p.detuneHz2) * invSr, invSr, 0.45f);
   float incSub = minf(inc1 * p.subRatio, 0.45f);
 
   OscRun r1, r2;

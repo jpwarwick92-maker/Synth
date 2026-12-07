@@ -2765,7 +2765,7 @@ static void testPictures() {
       }
     }
   }
-  CHECK(shown == 23, "expected 23 values across the encoder pages, found %d", shown);
+  CHECK(shown == 24, "expected 24 values across the encoder pages, found %d", shown);
   CHECK(blind == 0, "%d encoder-page values have no picture of their own", blind);
   boot(48000);
   press("btn_fx1");
@@ -5234,6 +5234,99 @@ static void printControls() {
   }
 }
 
+// Detune By (Engine page 2): oscillator 2's Detune in cents, a share of the
+// note, or in Hz, the same distance on every note.
+static void testDetuneHz() {
+  // Oscillator 2 alone, a sine, so its pitch can be measured.
+  auto osc2Alone = [](int mode) {
+    boot(48000);
+    cleanTone(fw::WAVE_SIN);
+    setSel("osc2_wave", fw::WAVE_SIN);
+    setSel("osc2_octave", 2);
+    setPot("mix_osc1", 0.0);
+    setPot("mix_osc2", 1.0);
+    setStep(fw::P_DETUNE_MODE, mode);
+    setPot("osc2_detune", 0.85355);  // a quarter of the way from centre to the top, squared: +5 Hz, or +50 cents
+    renderNew(0.05);
+  };
+  auto pitchOf = [](int note) {
+    midi({0x90, note, 100});
+    std::vector<float> x = renderNew(1.0);
+    midi({0x80, note, 0});
+    renderNew(0.3);
+    return measureFreq(x, (size_t)(0.3 * gSr), x.size());
+  };
+
+  section("Detune By: in Hz, oscillator 2 sits the same distance above the note on every note");
+  CHECK(fw::kParams[fw::P_DETUNE_MODE].def == fw::DETUNE_CENTS, "Detune should count in cents unless asked otherwise");
+  osc2Alone(fw::DETUNE_HZ);
+  double lowGap = pitchOf(57) - 220.0, highGap = pitchOf(81) - 880.0;
+  CHECK(std::fabs(lowGap - 5.0) < 0.05, "Detune +5 Hz on A3: oscillator 2 is %.3f Hz above the note", lowGap);
+  CHECK(std::fabs(highGap - 5.0) < 0.05, "Detune +5 Hz on A5: oscillator 2 is %.3f Hz above the note", highGap);
+
+  section("Detune By: in cents, the same knob position sits four times as far above A5 as above A3");
+  osc2Alone(fw::DETUNE_CENTS);
+  double lowCents = pitchOf(57), highCents = pitchOf(81);
+  CHECK(std::fabs(1200.0 * std::log2(lowCents / 220.0) - 50.0) < 0.5, "Detune +50 cents on A3 measured %.2f cents",
+        1200.0 * std::log2(lowCents / 220.0));
+  double ratio = (highCents - 880.0) / (lowCents - 220.0);
+  CHECK(std::fabs(ratio - 4.0) < 0.05, "two octaves up, a detune in cents should be 4 times as many Hz (measured %.3f)", ratio);
+
+  section("Detune By: -10 Hz on the lowest notes, oscillator 2 two octaves down, on every engine: no hang, no runaway");
+  for (int engine = 0; engine < 4; ++engine) {
+    boot(48000);
+    phraseBaseline();
+    setStep(fw::P_DETUNE_MODE, fw::DETUNE_HZ);
+    setStep(fw::P_OSC2_ENGINE, engine);
+    setSel("osc2_octave", 0);
+    setPot("osc2_detune", 0.0);
+    setPot("mix_osc2", 1.0);
+    midi({0x90, 0, 100});
+    midi({0x90, 12, 100});
+    midi({0x90, 24, 100});
+    std::vector<float> x = renderNew(0.5);
+    bool finite = true;
+    for (float v : x) finite = finite && std::isfinite(v);
+    CHECK(finite && peakOf(x) < 2.0, "engine %d: the output should stay a sensible number (peak %.3f)", engine, peakOf(x));
+  }
+
+  section("Detune By: the Detune picture says the beating is the same on every note in Hz, and faster higher up in cents");
+  boot(48000);
+  fw::tick(2000);
+  setPot("osc2_detune", 0.75);
+  fw::tick(33);
+  saveFrame("picture_osc2_detune_cents");
+  std::vector<uint8_t> cents = pictureRows(48, 218);
+  long centsNotes = countColour(fw::kGrey, 190, 218);
+  setStep(fw::P_DETUNE_MODE, fw::DETUNE_HZ);
+  fw::tick(2000);
+  setPot("osc2_detune", 0.76);
+  setPot("osc2_detune", 0.75);
+  fw::tick(33);
+  saveFrame("picture_osc2_detune_hz");
+  CHECK(pictureRows(48, 218) != cents, "the picture should change when Detune counts in Hz");
+  CHECK(centsNotes > 100 && countColour(fw::kGrey, 190, 218) > 100, "both pictures should say under the beats how they follow the note");
+  press("btn_engine");
+  press("btn_engine");
+  fw::tick(2000);
+  saveFrame("page_engine_osc_engines");
+  fw::encoderTurn(ctl("enc2"), -1);
+  fw::tick(33);
+  CHECK(fw::gParams.step(fw::P_DETUNE_MODE) == fw::DETUNE_CENTS, "encoder 2 on Engine page 2 should set Detune By");
+  saveFrame("soft_detune_mode");
+
+  section("Detune By: set by its MIDI controller, and stored in a patch (older patches, without it, load as cents: see the shorter-patch test)");
+  boot(48000);
+  CHECK(fw::paramForCC(119) == fw::P_DETUNE_MODE, "controller 119 should set Detune By");
+  midi({0xB0, 119, 127});
+  CHECK(fw::gParams.step(fw::P_DETUNE_MODE) == fw::DETUNE_HZ, "controller 119 at 127 should choose Hz");
+  fw::gPatch.save(5);
+  midi({0xB0, 119, 0});
+  CHECK(fw::gParams.step(fw::P_DETUNE_MODE) == fw::DETUNE_CENTS, "controller 119 at 0 should choose cents");
+  CHECK(fw::patchLoad(5), "set-up: the patch should load");
+  CHECK(fw::gParams.step(fw::P_DETUNE_MODE) == fw::DETUNE_HZ, "loading the patch should bring back Hz");
+}
+
 int main(int argc, char** argv) {
   if (argc > 1 && !std::strcmp(argv[1], "--controls")) {
     printControls();
@@ -5277,6 +5370,7 @@ int main(int argc, char** argv) {
   testVocoder();
   testSecondReview();
   testWaveShapes();
+  testDetuneHz();
   testLfoShapes();
   testFilterControls();
   testArpAndHold();

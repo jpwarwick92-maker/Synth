@@ -19,6 +19,7 @@ const char* const kSyncLabels[] = {"FREE", "KEY", "VOICE"};
 const char* const kArpLabels[] = {"OFF", "UP", "DOWN", "UP-DOWN", "RANDOM", "PLAYED"};
 const char* const kEngineLabels[] = {"VA", "FM", "WAVETABLE", "PLUCK"};
 const char* const kOnOffLabels[] = {"OFF", "ON"};
+const char* const kDetuneModeLabels[] = {"CENTS", "Hz"};
 
 constexpr uint16_t pot(float x) { return (uint16_t)(x * (float)kPotMax + 0.5f); }
 
@@ -64,7 +65,7 @@ const char* const kLfoShapeNames[LFOS_COUNT] = {"SINE", "TRI", "SAW", "SQUARE", 
 
 // Controller numbers: the usual MIDI number where one exists (1 mod wheel
 // and 64 sustain are handled separately), otherwise from the unassigned
-// ranges 14-31, 46-63, 85-90 and 102-119. Hold is 69, the standard "hold 2".
+// ranges 14-31, 46-63, 85-90 and 102-119 (all of which are now taken). Hold is 69, the standard "hold 2".
 const ParamDef kParams[P_COUNT] = {
     // key            name          section     kind     steps def        cc   unit          labels         intMin
     {"osc1_wave",     "WAVE",       SEC_OSC1,   PK_STEP, 6,    0,         20,  U_STEP,       kWaveLabels,   0},
@@ -137,6 +138,7 @@ const ParamDef kParams[P_COUNT] = {
     {"vocoder_formant", "FORMANT",  SEC_FX2,    PK_STEP, 25,   12,        107, U_INT_SEMI,   nullptr,       -12},
     {"vocoder_consonants", "CONSONANTS", SEC_FX2, PK_STEP, 101, 50,       117, U_INT_PERCENT, nullptr,      0},
     {"vocoder_smooth", "SMOOTH",    SEC_FX2,    PK_STEP, 101,  35,        118, U_INT_PERCENT, nullptr,      0},
+    {"detune_mode",   "DETUNE BY",  SEC_OSC2,   PK_STEP, 2,    0,         119, U_STEP,       kDetuneModeLabels, 0},
 };
 
 Params gParams;
@@ -199,6 +201,8 @@ float mapDetuneCents(float n) {
   if (absf(u) < 0.02f) return 0.0f;
   return 100.0f * u * absf(u);
 }
+
+float mapDetuneHz(float n) { return mapDetuneCents(n) * 0.1f; }
 
 float mapPulseWidth(float n) { return 0.5f + 0.45f * n; }
 

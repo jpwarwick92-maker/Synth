@@ -96,6 +96,8 @@ enum ParamId : uint8_t {
   P_VOC_FORMANT,
   P_VOC_CONSONANTS,
   P_VOC_SMOOTH,
+  // Engine page 2: what oscillator 2's Detune knob counts in
+  P_DETUNE_MODE,
 
   P_COUNT,
 };
@@ -156,6 +158,10 @@ enum FilterSlope : uint8_t { SLOPE_12, SLOPE_24, SLOPE_LADDER };
 // LFO for each voice, each a little out of step with the others.
 enum LfoSync : uint8_t { LFOSYNC_FREE, LFOSYNC_KEY, LFOSYNC_VOICE };
 enum ChorusType : uint8_t { CHORUS_PLAIN, CHORUS_ENSEMBLE };
+// What oscillator 2's Detune knob counts in. Cents are a share of the note,
+// so the beating against oscillator 1 doubles with every octave up. Hz are a
+// fixed distance, so the beating is the same speed on every note.
+enum DetuneMode : uint8_t { DETUNE_CENTS, DETUNE_HZ };
 // Where the sub sits against oscillator 1 (the P_SUB_OCTAVE selector).
 enum SubInterval : uint8_t { SUB_2_OCT_DOWN, SUB_1_OCT_DOWN, SUB_FIFTH_UP, SUB_1_OCT_UP, SUB_COUNT };
 float mapSubRatio(int interval, float detuneCents);  // the sub's frequency as a multiple of oscillator 1's
@@ -214,6 +220,7 @@ float mapEnvTime(float n);        // 1 ms .. 10 s
 float mapLfoHz(float n);          // 0.05 .. 30 Hz
 float mapGlideTime(float n);      // 0 .. 3 s
 float mapDetuneCents(float n);    // -100 .. +100 cents, fine near centre
+float mapDetuneHz(float n);       // -10 .. +10 Hz, fine near centre, the same curve
 float mapPulseWidth(float n);     // 0.5 .. 0.95
 // Drive saturates the sound twice: going into the filter, and again coming
 // out of it, where the harmonics it adds are not filtered away.
