@@ -31,7 +31,7 @@ const Page kPages[MB_COUNT][kMaxPages] = {
                   {"VOCODER", {P_VOCODER, P_VOC_FORMANT, P_VOC_CONSONANTS, P_VOC_SMOOTH}}},
     /* MOD    */ {{"MOD", {P_LFO_FADE, P_VEL_CUTOFF, P_FENV_PITCH, P_DUCK}}, {nullptr, {}}},
     /* ENGINE */ {{"VOICE", {P_UNI_DETUNE, P_SUB_DETUNE, P_BEND_RANGE, P_FILT_SLOPE}},
-                  {"OSC ENGINES", {P_OSC1_COLOR, kNone, P_OSC2_MACRO, P_OSC2_COLOR}},
+                  {"OSC ENGINES", {P_OSC1_COLOR, P_DETUNE_MODE, P_OSC2_MACRO, P_OSC2_COLOR}},
                   // The DRAW page edits the patch's drawing: handled by drawTurn and drawPush.
                   {"DRAW", {kNone, kNone, kNone, kNone}}},
     // The Patch pages have actions, not parameters: they are handled by patchTurn and patchPush.
@@ -186,6 +186,13 @@ void formatParam(int id, Str& s) {
       s.add('%');
       break;
     case U_CENTS: {
+      if (id == P_OSC2_DETUNE && gParams.step(P_DETUNE_MODE) == DETUNE_HZ) {
+        float hz = mapDetuneHz(n);
+        if (hz > 0.0f) s.add('+');
+        s.addFixed(hz, absf(hz) < 0.995f ? 2 : 1);
+        s.add(" Hz");
+        break;
+      }
       float c = mapDetuneCents(n);
       if (c > 0.0f) s.add('+');
       s.addFixed(c, 1);
@@ -421,8 +428,14 @@ const float* shapedCycle(int osc, int wave, float macro) {
     }
   return gCycle[osc];
 }
-// How many times oscillator 2 goes round for one cycle of oscillator 1.
-float oscRatio() { return exp2f_(octaveOf(1) - octaveOf(0) + mapDetuneCents(gParams.norm(P_OSC2_DETUNE)) * (1.0f / 1200.0f)); }
+// How many times oscillator 2 goes round for one cycle of oscillator 1, on
+// A3 (Detune in Hz moves it by a different share on every note).
+float oscRatio() {
+  float n = gParams.norm(P_OSC2_DETUNE);
+  float octaves = exp2f_(octaveOf(1) - octaveOf(0));
+  if (gParams.step(P_DETUNE_MODE) == DETUNE_HZ) return octaves + mapDetuneHz(n) / (220.0f * exp2f_(octaveOf(0)));
+  return octaves * exp2f_(mapDetuneCents(n) * (1.0f / 1200.0f));
+}
 
 // One point of an oscillator's wave as it is set now, whichever engine it
 // runs. `ph` counts cycles; a pluck is one event spread over 0..1.
@@ -510,10 +523,12 @@ void drawFlatHint(int osc, const Box& b) {
 }
 
 // Detune: two oscillators a little apart beat against each other. The
-// picture is one second of the pair at A3: the swell and fade of the beats.
-void drawBeats(float cents, const char* inTune, const Box& b = kPic) {
-  float beats = absf(220.0f * (exp2f_(cents * (1.0f / 1200.0f)) - 1.0f));
-  int mid = b.y + b.h / 2 + 6, amp = b.h / 2 - 22;
+// picture is one second of the pair: the swell and fade of the beats. A
+// detune in cents beats faster on higher notes, so it is drawn at A3; one
+// in Hz beats the same on every note. `along` says which, under the picture.
+void drawBeatsHz(float beats, const char* inTune, const char* along, const Box& b = kPic) {
+  beats = absf(beats);
+  int mid = b.y + b.h / 2 + 6, amp = b.h / 2 - 30;
   int pyT = 0, pyB = 0;
   for (int px = 0; px < b.w; ++px) {
     float env = absf(cosf_(kPi * beats * (float)px / (float)b.w));
@@ -531,11 +546,20 @@ void drawBeats(float cents, const char* inTune, const Box& b = kPic) {
   } else {
     s.addFixed(beats, 1);
     s.add(" BEATS A SECOND");
+    hint(b.y + b.h - 16, along);
   }
   hint(b.y + 2, s.b);
 }
 
-void drawDetune() { drawBeats(mapDetuneCents(gParams.norm(P_OSC2_DETUNE)), "IN TUNE WITH OSC 1"); }
+void drawBeats(float cents, const char* inTune, const Box& b = kPic) {
+  drawBeatsHz(220.0f * (exp2f_(cents * (1.0f / 1200.0f)) - 1.0f), inTune, "AT A3, FASTER HIGHER UP", b);
+}
+
+void drawDetune(const Box& b = kPic) {
+  float n = gParams.norm(P_OSC2_DETUNE);
+  if (gParams.step(P_DETUNE_MODE) == DETUNE_HZ) drawBeatsHz(mapDetuneHz(n), "IN TUNE WITH OSC 1", "THE SAME ON EVERY NOTE", b);
+  else drawBeats(mapDetuneCents(n), "IN TUNE WITH OSC 1", b);
+}
 
 // X-Mod: oscillator 1 as it is (dim) and as oscillator 2 bends it (bright).
 void drawXmod(const Box& b = kPic) {
@@ -1255,6 +1279,7 @@ bool drawSoftPicture(int id, const Box& b) {
     case P_UNI_DETUNE: drawUnison(b); return true;
     case P_SUB_OCTAVE: drawSub(b); return true;
     case P_SUB_DETUNE: drawSubDetune(b); return true;
+    case P_DETUNE_MODE: drawDetune(b); return true;
     case P_COMPRESS: drawCompress(b); return true;
     case P_DUCK: drawDuck(b); return true;
     case P_BEND_RANGE: drawBend(b); return true;
