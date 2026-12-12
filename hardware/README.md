@@ -13,6 +13,7 @@ above this one.
 | `lib/Synth.kicad_sym` | Shared symbol library, `Synth` in every project. |
 | `lib/Synth.pretty/` | Shared footprint library, `Synth` in every project. |
 | `lib/3dmodels/` | STEP models for the shared footprints. |
+| `tools/panel_bom_pos.py` | Writes JLCPCB's BOM and placement files for a KiKit panel whose parts are renamed `C1_0`, `C1_1`, ... How to run it is at the top of the file. |
 
 Panel drawings and the steel DXF come from the millimetre layout files in
 `../layouts/`, not from KiCad.
