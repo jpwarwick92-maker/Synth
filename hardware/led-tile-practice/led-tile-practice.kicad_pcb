@@ -93,7 +93,7 @@
 			(layerselection 0x00000000_00000000_55555555_5755f5ff)
 			(plot_on_all_layers_selection 0x00000000_00000000_00000000_00000000)
 			(disableapertmacros no)
-			(usegerberextensions no)
+			(usegerberextensions yes)
 			(usegerberattributes yes)
 			(usegerberadvancedattributes yes)
 			(creategerberjobfile yes)
@@ -121,9 +121,9 @@
 			(subtractmaskfromsilk no)
 			(outputformat 1)
 			(mirror no)
-			(drillshape 1)
+			(drillshape 0)
 			(scaleselection 1)
-			(outputdirectory "")
+			(outputdirectory "out/")
 		)
 	)
 	(footprint "Synth:WirePads_1x03_P2.80mm"
@@ -183,6 +183,20 @@
 				(justify mirror)
 			)
 		)
+		(property "LCSC" ""
+			(at 0 0 0)
+			(unlocked yes)
+			(layer "B.Fab")
+			(hide yes)
+			(uuid "c0edfa3d-8467-409d-8c66-e3ad83009e0b")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
 		(property ki_fp_filters "Connector*:*_1x??_*")
 		(path "/617c68fe-f1e6-471e-9082-d6408e392b9a")
 		(sheetname "/")
@@ -193,7 +207,7 @@
 				(pins "1" "2" "3")
 			)
 		)
-		(attr smd exclude_from_pos_files exclude_from_bom)
+		(attr smd exclude_from_bom)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_rect
 			(start -0.95 3.95)
@@ -309,6 +323,20 @@
 			(layer "B.SilkS")
 			(hide yes)
 			(uuid "26ebd142-d055-4357-9048-141e0a5933b0")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
+		(property "LCSC" "C23138"
+			(at 0 0 90)
+			(unlocked yes)
+			(layer "B.Fab")
+			(hide yes)
+			(uuid "edd40122-8a79-4251-8268-bc96ab701a30")
 			(effects
 				(font
 					(size 1 1)
@@ -471,6 +499,20 @@
 				(justify mirror)
 			)
 		)
+		(property "LCSC" ""
+			(at 0 0 0)
+			(unlocked yes)
+			(layer "B.Fab")
+			(hide yes)
+			(uuid "d989c455-a37d-4ce8-a0a8-1ae54b84e0d5")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
 		(property ki_fp_filters "Connector*:*_1x??_*")
 		(path "/b6fabebd-4e1e-4c3f-a145-5aba88ec26e5")
 		(sheetname "/")
@@ -481,7 +523,7 @@
 				(pins "1" "2" "3")
 			)
 		)
-		(attr smd exclude_from_pos_files exclude_from_bom)
+		(attr smd exclude_from_bom)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_rect
 			(start -0.95 3.95)
@@ -590,6 +632,20 @@
 			(layer "B.Fab")
 			(hide yes)
 			(uuid "57f7b6f5-bd7d-48fb-8d56-c9d3e3b15f81")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
+		(property "LCSC" "C5149201"
+			(at 0 0 270)
+			(unlocked yes)
+			(layer "B.Fab")
+			(hide yes)
+			(uuid "b8da409d-1f73-4c62-b58b-927b35642057")
 			(effects
 				(font
 					(size 1 1)
@@ -1042,6 +1098,20 @@
 			(layer "B.SilkS")
 			(hide yes)
 			(uuid "1c172755-2932-4cc1-b225-a46306ec10e8")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
+		(property "LCSC" "C14663"
+			(at 0 0 90)
+			(unlocked yes)
+			(layer "B.Fab")
+			(hide yes)
+			(uuid "c7756b1b-d25f-48fb-9930-9847a127f99b")
 			(effects
 				(font
 					(size 1 1)
