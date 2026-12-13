@@ -585,9 +585,70 @@ export function buildPanel(svg, layout, send) {
 // Anything that collides is drawn red and listed. The sizes come from the layout
 // file's "underside" block.
 
-// A shape is { c: [x, y], r } or { x0, y0, x1, y1 }, in panel millimetres.
+// A shape is { c: [x, y], r }, { x0, y0, x1, y1 } or a convex outline { pts: [[x, y], ...] },
+// in panel millimetres.
 const isCircle = (s) => s.r !== undefined;
+const isPoly = (s) => s.pts !== undefined;
+// any shape as a convex polygon (a circle as a 48-gon drawn round it, so never smaller)
+function polyOf(s) {
+  if (isPoly(s)) return s.pts;
+  if (isCircle(s)) {
+    const R = s.r / Math.cos(Math.PI / 48);
+    return Array.from({ length: 48 }, (_, k) => [s.c[0] + R * Math.cos((k * Math.PI) / 24), s.c[1] + R * Math.sin((k * Math.PI) / 24)]);
+  }
+  return [[s.x0, s.y0], [s.x1, s.y0], [s.x1, s.y1], [s.x0, s.y1]];
+}
+// the convex hull of a set of points (monotone chain)
+function hull(points) {
+  const p = [...points].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const cross = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const half = (list) => {
+    const h = [];
+    for (const q of list) {
+      while (h.length >= 2 && cross(h[h.length - 2], h[h.length - 1], q) <= 0) h.pop();
+      h.push(q);
+    }
+    h.pop();
+    return h;
+  };
+  return [...half(p), ...half([...p].reverse())];
+}
+function inPoly(q, P) {
+  let sign = 0;
+  for (let i = 0; i < P.length; i++) {
+    const a = P[i], b = P[(i + 1) % P.length];
+    const c = Math.sign((b[0] - a[0]) * (q[1] - a[1]) - (b[1] - a[1]) * (q[0] - a[0]));
+    if (c && sign && c !== sign) return false;
+    if (c) sign = c;
+  }
+  return true;
+}
+function segDist(p, a, b) {
+  const dx = b[0] - a[0], dy = b[1] - a[1], L = dx * dx + dy * dy;
+  const t = L ? clamp(((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / L, 0, 1) : 0;
+  return Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy);
+}
+function segsCross(a, b, c, d) {
+  const o = (p, q, r) => Math.sign((q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]));
+  return o(a, b, c) * o(a, b, d) < 0 && o(c, d, a) * o(c, d, b) < 0;
+}
+// the distance between two convex polygons, 0 where they overlap
+function polyDist(A, B) {
+  if (A.some((q) => inPoly(q, B)) || B.some((q) => inPoly(q, A))) return 0;
+  let d = Infinity;
+  for (let i = 0; i < A.length; i++)
+    for (let j = 0; j < B.length; j++) {
+      const a = A[i], a2 = A[(i + 1) % A.length], b = B[j], b2 = B[(j + 1) % B.length];
+      if (segsCross(a, a2, b, b2)) return 0;
+      d = Math.min(d, segDist(a, b, b2), segDist(a2, b, b2), segDist(b, a, a2), segDist(b2, a, a2));
+    }
+  return d;
+}
 function overlaps(a, b, gap = 0) {
+  if (isPoly(a) || isPoly(b)) {
+    const d = polyDist(polyOf(a), polyOf(b));
+    return d === 0 || d < gap;
+  }
   if (isCircle(a) && isCircle(b)) return Math.hypot(a.c[0] - b.c[0], a.c[1] - b.c[1]) < a.r + b.r + gap;
   if (isCircle(b)) [a, b] = [b, a];
   if (isCircle(a)) {
@@ -603,6 +664,7 @@ function place(spec, x, y) {
   return { x0: cx - spec.w / 2, y0: cy - spec.h / 2, x1: cx + spec.w / 2, y1: cy + spec.h / 2 };
 }
 function drawShape(parent, s, cls) {
+  if (isPoly(s)) return el('polygon', { points: s.pts.map((q) => q.map((v) => +v.toFixed(3)).join(',')).join(' '), class: cls }, parent);
   return isCircle(s)
     ? el('circle', { cx: s.c[0], cy: s.c[1], r: s.r, class: cls }, parent)
     : el('rect', { x: s.x0, y: s.y0, width: s.x1 - s.x0, height: s.y1 - s.y0, class: cls }, parent);
@@ -615,7 +677,7 @@ export function buildUnderside(svg, layout, controls) {
   if (!u) return [];
   const layer = el('g', { class: 'underside' }, svg);
   const gap = u.minGap || 0;
-  const bodies = [], holes = [], cuts = [], tiles = [];
+  const bodies = [], holes = [], cuts = [], tiles = [], backs = [];
 
   for (const def of layout.controls) {
     const key = def.size === 'large' ? `${def.type}Large` : def.type;   // knobLarge, encoderLarge
@@ -634,6 +696,8 @@ export function buildUnderside(svg, layout, controls) {
     for (const part of s.shield || []) holes.push({ id: def.id, shape: place(sized(part), def.x, def.y) });
     // extra cut-outs in the steel itself, such as for anti-rotation lugs and keys
     for (const part of s.steel || []) cuts.push({ id: def.id, shape: place(sized(part), def.x, def.y) });
+    // what else sits right behind the steel, such as a button's packing nut
+    for (const part of s.back || []) backs.push({ id: def.id, shape: place(sized(part), def.x, def.y) });
   }
   if (layout.display && u.display) {
     const d = layout.display, m = u.display;
@@ -673,6 +737,33 @@ export function buildUnderside(svg, layout, controls) {
     const [x, y] = [c.def.x, c.def.y];
     const rad = (a) => (a * Math.PI) / 180;
     const section = (layout.sections || []).findIndex((s) => x > s.x && x < s.x + s.w && y > s.y && y < s.y + s.h);
+    if (sb.stops) {
+      // the generic board behind the steel: one LED for every position of its grid (odd or
+      // even stop counts sit 15 degrees apart, as the stops are centred on 12 o'clock), placed
+      // where makeSelector puts that position's name, and one under the selector's name
+      if (c.type !== 'selector') continue;
+      const step = layout.sizes.selectorStep || 30, lead = layout.sizes.selectorLeader;
+      const n = c.def.stops.length, odd = n % 2 === 1;
+      const most = sb.stops % 2 === (odd ? 1 : 0) ? sb.stops : sb.stops - 1;
+      const ledXY = (a) => {
+        const t = rad(a), sx = Math.sin(t), cy = -Math.cos(t), side = a < -10 ? -1 : a > 10 ? 1 : 0;
+        const ex = sx * lead.elbow, ey = cy * lead.elbow, g0 = lead.gap ?? 0.9;
+        return side ? [x + ex + side * (lead.run + g0 + sb.ledIn), y + ey] : [x, y + ey - g0 - (sb.ledTop ?? 1)];
+      };
+      const led = (q) => place({ w: sb.led[0], h: sb.led[1] }, ...q);
+      const grid = Array.from({ length: most }, (_, i) => ledXY((i - (most - 1) / 2) * step));
+      const used = c.def.stops.map((_, i) => ledXY((i - (n - 1) / 2) * step));
+      const nameAt = c.labelEl ? mid(boxOf(c.labelEl)) : null;
+      const leds = [...grid, ...(nameAt ? [nameAt] : [])].map(led);
+      const pts = leds.flatMap((q) => polyOf(grow(q, sb.margin))).concat(polyOf({ c: [x, y], r: sb.hub }));
+      boards.push({
+        id: c.id, section, generic: true, outline: { pts: hull(pts) }, leds, used, names,
+        windows: [...used.map((q) => ({ c: q, r: sb.window / 2 })), ...(nameAt ? [{ c: nameAt, r: (sb.nameWindow ?? sb.window) / 2 }] : [])],
+        holes: [{ c: [x, y], r: sb.bushing / 2 }, ...cuts.filter((k) => k.id === c.id).map((k) => k.shape)],
+      });
+      for (const q of names) pockets.push({ id: c.id, shape: grow(q, inlay.margin) });
+      continue;
+    }
     boards.push({
       id: c.id, section,
       ring: { c: [x, y], r: sb.ring.outer }, inner: sb.ring.inner,
@@ -693,10 +784,13 @@ export function buildUnderside(svg, layout, controls) {
     named.set(c.id, q);
     pockets.push({ id: c.id, shape: grow(q, inlay.margin) });
   }
-  for (const bd of boards) { const c = controls.get(bd.id); if (c?.labelEl) bd.leds.push(ledAt(mid(boxOf(c.labelEl)))); }
+  for (const bd of boards) { const c = controls.get(bd.id); if (c?.labelEl && !bd.generic) bd.leds.push(ledAt(mid(boxOf(c.labelEl)))); }
 
-  // one tile under each other lettered label, its LED on the middle of the lettering
-  const t = u.tile;
+  // one tile under each other lettered label, its LED on the middle of the lettering. With a
+  // "window", the tile sits behind the steel and its LED shines through a round window in it;
+  // otherwise it lies in front of the steel, with holes through the PET and steel for its
+  // parts and wires.
+  const t = u.tile, behind = !!t.window;
   for (const c of controls.values()) {
     if (!c.labelEl || (sb && ringed(c))) continue;
     // the LED stays under the name; the diffuser carries its light up to the bracket
@@ -706,7 +800,9 @@ export function buildUnderside(svg, layout, controls) {
     let x = (m ? m.e : 0) + b.x + b.width / 2 + (t.dx || 0), y = (m ? m.f : 0) + b.y + b.height / 2 + (t.dy || 0);
     if (c.type === 'light') [x, y] = [c.def.x + (t.dx || 0), c.def.y + (t.dy || 0)];
     const at = ([x0, y0, x1, y1]) => ({ x0: x + x0, y0: y + y0, x1: x + x1, y1: y + y1 });
-    tiles.push({ id: c.id, outline: place({ w: t.size[0], h: t.size[1] }, x, y), holes: t.holes.map(at), wires: t.wires.map(at) });
+    tiles.push(behind
+      ? { id: c.id, outline: place({ w: t.size[0], h: t.size[1] }, x, y), windows: [{ c: [x, y], r: t.window / 2 }], holes: [], wires: [] }
+      : { id: c.id, outline: place({ w: t.size[0], h: t.size[1] }, x, y), holes: t.holes.map(at), wires: t.wires.map(at) });
   }
 
   const clashes = [], bad = new Set();
@@ -715,7 +811,19 @@ export function buildUnderside(svg, layout, controls) {
     for (let j = i + 1; j < bodies.length; j++)
       if (bodies[i].id !== bodies[j].id && overlaps(bodies[i].shape, bodies[j].shape, gap))
         flag(`${bodies[i].id} body on ${bodies[j].id} body`, bodies[i], bodies[j]);
-  for (const tl of tiles) {
+  if (behind) {
+    // behind the steel a tile shares the space with the bodies and nuts there
+    const back = [...bodies.map((b) => ({ ...b, what: 'body' })), ...backs.map((b) => ({ ...b, what: 'nut' }))];
+    for (const tl of tiles) {
+      for (const b of back)
+        if (overlaps(tl.outline, b.shape, gap)) flag(`${tl.id} tile on ${b.id} ${b.what}`, tl, bodies.find((q) => q.shape === b.shape) || tl);
+      for (const o of tiles)
+        if (o !== tl && o.id > tl.id && overlaps(tl.outline, o.outline, gap)) flag(`${tl.id} tile on ${o.id} tile`, tl, o);
+      for (const k of cuts)
+        if (tl.windows.some((h) => overlaps(h, k.shape, gap))) flag(`${tl.id} tile's window runs into ${k.id}'s lug cut-out`, tl, k);
+    }
+  }
+  if (!behind) for (const tl of tiles) {
     // the LED and its parts stop short of the back of the steel, so a body may cover
     // their holes; the wires have to get out, so their exits must be clear
     for (const b of bodies)
@@ -732,7 +840,25 @@ export function buildUnderside(svg, layout, controls) {
   // clear of every body; their LED holes clear of the lug cut-outs; every lit pocket keeps
   // its web from the nut holes
   const outlineOf = (bd) => [bd.ring, ...bd.pads];
+  for (const bd of boards.filter((b) => b.generic)) {
+    // a generic board behind the steel: clear of other controls' bodies and nuts, of tiles and
+    // of other boards; its windows clear of lug cut-outs; each used LED under its own name
+    for (const b of [...bodies, ...backs])
+      if (b.id !== bd.id && overlaps(bd.outline, b.shape, gap)) flag(`${bd.id} board on ${b.id} ${backs.includes(b) ? 'nut' : 'body'}`, bd, b);
+    for (const tl of tiles)
+      if (overlaps(bd.outline, tl.outline, gap)) flag(`${bd.id} board on ${tl.id} tile`, bd, tl);
+    for (const o of boards)
+      if (o.generic && o.id > bd.id && overlaps(bd.outline, o.outline, gap)) flag(`${bd.id} board on ${o.id} board`, bd, o);
+    for (const k of cuts)
+      if (k.id !== bd.id && bd.windows.some((h) => overlaps(h, k.shape, gap))) flag(`${bd.id} board's windows run into ${k.id}'s lug cut-out`, bd, k);
+    bd.used.forEach(([qx, qy], i) => {
+      const nm = bd.names[i];
+      if (nm && !(qx > nm.x0 - inlay.margin && qx < nm.x1 + inlay.margin && qy > nm.y0 - inlay.margin && qy < nm.y1 + inlay.margin))
+        flag(`${bd.id} board: the LED for stop ${i + 1} is not under its name`, bd);
+    });
+  }
   for (const bd of boards) {
+    if (bd.generic) continue;
     for (const h of holes)
       if (h.id !== bd.id && outlineOf(bd).some((s) => overlaps(s, h.shape))) flag(`${bd.id} board in ${h.id}'s shield hole`, bd, h);
     for (const tl of tiles)
@@ -752,7 +878,14 @@ export function buildUnderside(svg, layout, controls) {
   for (const h of holes) drawShape(layer, h.shape, bad.has(h) ? 'uhole bad' : 'uhole');
   for (const b of bodies) drawShape(layer, b.shape, bad.has(b) ? 'ubody bad' : 'ubody');
   for (const k of cuts) drawShape(layer, k.shape, bad.has(k) ? 'ucut bad' : 'ucut');
+  for (const bd of boards.filter((b) => b.generic)) {
+    drawShape(layer, bd.outline, bad.has(bd) ? 'uboard bad' : 'uboard');
+    for (const h of bd.holes) drawShape(layer, h, 'uboardhole');
+    for (const h of bd.leds) drawShape(layer, h, 'uled');
+    for (const h of bd.windows) drawShape(layer, h, 'uwindow');
+  }
   for (const bd of boards) {
+    if (bd.generic) continue;
     const cls = bad.has(bd) ? 'utile bad' : 'utile';
     const [cx, cy] = bd.ring.c, R = bd.ring.r, r = bd.inner;
     el('path', { d: `M${cx - R},${cy} a${R},${R} 0 1,0 ${2 * R},0 a${R},${R} 0 1,0 ${-2 * R},0 Z M${cx - r},${cy} a${r},${r} 0 1,0 ${2 * r},0 a${r},${r} 0 1,0 ${-2 * r},0 Z`, 'fill-rule': 'evenodd', class: cls }, layer);
@@ -763,6 +896,7 @@ export function buildUnderside(svg, layout, controls) {
   for (const pk of pockets) drawShape(layer, pk.shape, bad.has(pk) ? 'upocket bad' : 'upocket');
   for (const tl of tiles) {
     drawShape(layer, tl.outline, bad.has(tl) ? 'utile bad' : 'utile');
+    for (const h of tl.windows || []) drawShape(layer, h, 'uwindow');
     for (const h of tl.holes) drawShape(layer, h, 'usteel');
     for (const h of tl.wires) drawShape(layer, h, 'uwire');
   }

@@ -9,6 +9,7 @@ above this one.
 | Path | What it is |
 |---|---|
 | `hub-main/` | MIDI clock hub main board: Teensy 4.1, multiplexer, MIDI in and four outs, power. Mostly through-hole, hand-soldered, chips in sockets. |
+| `hub-panel/` | The clock hub's panel stack cut from layout H3: one SVG and DXF per layer (face, gel, shield, inlays, PET, steel), models of the foot switch and display, and a Fusion script that builds the stack and its controls into the hub's design. See `hub-panel/README.md`. |
 | `led-tile/` | One-LED tile, 12 × 10 × 0.8 mm: a reverse-mount SK6812 MINI-E, its 100 nF capacitor, a series resistor on data in, and IN and OUT wire pads (+5 V, data, GND). One design for the hub, the synth and later boxes, ordered as maker-assembled snap-apart sheets. Design notes in `led-tile/README.md`. |
 | `lib/Synth.kicad_sym` | Shared symbol library, `Synth` in every project. |
 | `lib/Synth.pretty/` | Shared footprint library, `Synth` in every project. |
