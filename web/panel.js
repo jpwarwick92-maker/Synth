@@ -517,6 +517,9 @@ export function buildPanel(svg, layout, send) {
   svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
   svg.replaceChildren();
   el('rect', { x: 0, y: 0, width: W, height: H, rx: 3, class: 'plate' }, svg);
+  // the chrome badges fixed to the face: the piece's name in script and the brand
+  for (const b of layout.badges || [])
+    el('image', { href: b.src, x: b.x, y: b.y, width: b.w, height: b.h, class: 'badge' }, svg);
 
   // each section's title is centred on its top border, which breaks for it
   for (const s of layout.sections || []) {

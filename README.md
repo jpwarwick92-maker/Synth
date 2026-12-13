@@ -151,8 +151,10 @@ The layout keeps knob, selector and encoder centres at least 22 mm apart and fad
 centres at least 17 mm apart, and the page tests fail if any label overlaps another
 label, a control, or its section's outline. The sections sit on a grid: two rows on
 five shared columns, with the same gap between every pair of neighbours. The panel is
-676 x 215 mm, with a clear band about 14 mm deep under the title kept for a decorative
-flourish. The top row holds the knob sections and is 78 mm tall; the bottom row
+676 x 230 mm. The band across the top, 39 mm deep, carries the two chrome badges
+(`badges` in the layout, pictures in `web/logo`, made from the outlines in `hardware/logo`):
+the piece's name in script (Dreamweaver, a placeholder) on the left and the SONAMBULISM
+brand badge on the right. The top row holds the knob sections and is 78 mm tall; the bottom row
 holds the three fader sections, Control panel and Arp, and is 99 mm tall, to fit 60 mm
 faders with their caps. Each section's title is centred on its top border, which breaks
 for it.
@@ -170,7 +172,7 @@ lettering of neighbouring controls at least 2.5 mm apart, and controls and lette
 clear of their section's sides, and everything at least 5 mm from its section's top and
 bottom borders (the layout's `rules`). Everything drawn on the face is meant to be
 raster-engraved through the black back of the TroLase Reverse face on a Trotec Speedy 300
-(726 x 432 mm bed, so the 676 x 215 mm panel fits in one piece), so the tests also hold
+(726 x 432 mm bed, so the 676 x 230 mm panel fits in one piece), so the tests also hold
 every drawn line to at least 0.25 mm; the lettering's strokes measure 0.25 mm and up
 (`rules._engrave` in the layout has the figures). The **Underside** button shows what sits
 behind it: each part's body on the back of the steel, the holes the black shield needs
