@@ -720,7 +720,7 @@ export function buildUnderside(svg, layout, controls) {
   // switch body. Every lit name sits in its own pocket of white inlay, which must keep a
   // web of acrylic between it and any nut hole.
   const sb = u.selectorBoard, boards = [], pockets = [];
-  // selectors and lever switches get a ring board: their position names sit round them
+  // selectors and lever switches get a board of their own: their position names sit round them
   const ringed = (c) => c.type === 'selector' || c.type === 'toggle';
   const inlay = u.inlay || { margin: sb?.pocketMargin ?? 0.6, web: sb?.web ?? 1.5 };
   const ledAt = ([x, y]) => place({ w: sb.led[0], h: sb.led[1] }, x, y);
@@ -737,6 +737,25 @@ export function buildUnderside(svg, layout, controls) {
     const [x, y] = [c.def.x, c.def.y];
     const rad = (a) => (a * Math.PI) / 180;
     const section = (layout.sections || []).findIndex((s) => x > s.x && x < s.x + s.w && y > s.y && y < s.y + s.h);
+    if (sb.stops && c.type === 'toggle') {
+      // behind the steel a lever switch gets its own small board ("leverBoard"), clamped like
+      // a selector's between the steel and the switch body's base: an LED under ON, one under
+      // OFF and one under the name, all on the switch's axis
+      const lb = u.leverBoard;
+      if (!lb) continue;
+      const led = (q) => place({ w: lb.led[0], h: lb.led[1] }, ...q);
+      const used = [...c.el.querySelectorAll('.stop')].map(boxOf).map(mid);
+      const nameAt = c.labelEl ? mid(boxOf(c.labelEl)) : null;
+      const leds = [...used, ...(nameAt ? [nameAt] : [])].map(led);
+      const pts = leds.flatMap((q) => polyOf(grow(q, lb.margin))).concat(polyOf({ c: [x, y], r: lb.hub }));
+      boards.push({
+        id: c.id, section, generic: true, outline: { pts: hull(pts) }, leds, used, names,
+        windows: [...used.map((q) => ({ c: q, r: lb.window / 2 })), ...(nameAt ? [{ c: nameAt, r: (lb.nameWindow ?? lb.window) / 2 }] : [])],
+        holes: [{ c: [x, y], r: lb.bushing / 2 }],
+      });
+      for (const q of names) pockets.push({ id: c.id, shape: grow(q, inlay.margin) });
+      continue;
+    }
     if (sb.stops) {
       // the generic board behind the steel: one LED for every position of its grid (odd or
       // even stop counts sit 15 degrees apart, as the stops are centred on 12 o'clock), placed

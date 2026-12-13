@@ -43,7 +43,7 @@ Since 2026-12-13 the LED tiles and the selector boards sit behind the steel:
 - **The resistor ladder:** goes on a separate small board on the switch's pins.
 - **The panel's width:** the two boards side by side are why the hub is 115 mm wide.
 
-Colours in the SVGs: red is cut, black is engrave, and dashed grey is reference only (badge outlines, board LEDs). The DXFs carry the same split as layers `CUT`, `ENGRAVE` and `REF`. A layout still on the old stack (layout A3, the synth) builds the old way, with the tiles on the PET in a recess engraved from the back (blue, layer `RECESS`).
+Colours in the SVGs: red is cut, black is engrave, and dashed grey is reference only (badge outlines, board LEDs). The DXFs carry the same split as layers `CUT`, `ENGRAVE` and `REF`. A layout on the old stack (as layout A3, the synth, was until 2026-12-13) builds the old way, with the tiles on the PET in a recess engraved from the back (blue, layer `RECESS`).
 
 **Assumed, to check on the mock-up:**
 - The bushing holes: 7.5 for the M7 encoder and 9.5 for the M9 selector.

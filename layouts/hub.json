@@ -56,7 +56,7 @@
       "run": 3.5
     },
     "bracket": {
-      "width": 20,
+      "width": 19,
       "over": 0.8,
       "turn": 0.83,
       "_note": "as layout A3"
