@@ -88,21 +88,35 @@ Main board                                   (thick wire: 5 V + GND bus)
 A separate 5 V and GND pair from the main board to each group (a star feed) works the
 same way. Use whichever routes more tidily behind the panel.
 
-## Open question: stack height
+## Stack height (settled 2026-12-12)
 
-The tile is about 1.9–2.0 mm deep, from its front face to the back of the LED. The back
-of D1 sticks out about 1 mm behind the 0.8 mm board, and C1 about 0.8 mm. The hub
-spec's locating layer is about 1.6 mm, so the tile doesn't fit as specced. Options:
+The tile is about 1.95 mm deep, from its front face to the back of the LED. The
+SK6812MINI-E package is 1.78 mm tall, and its leads sit 0.64 mm below its top (OPSCO
+datasheet rev 02). So on a 0.8 mm board, 1.14 mm of D1 plus solder sticks out behind the
+board, and C1 about 0.8 mm.
 
-1. **A 2.0 mm or thicker locating layer.** The panel stack grows by 0.4 mm or more, so the 17 mm shaft rule grows too.
-2. **Clearance holes in the steel sub-panel** under each tile's LED and C1. The steel is laser-cut anyway, so the holes cost nothing, and the stack height stays the same. The PET insulator still covers them.
-3. **A thinner board** (0.6 mm). This saves only 0.2 mm, and the datasheet warns about bending stress on boards under 0.5 mm.
+**Decision:** there is no locating layer. The tile lies flat on the 0.2 mm PET insulator
+over the steel. D1 with its leads (about 6.5 × 3.6 mm), C1 and the wires pass through
+holes in the PET and the steel. The 1.4 mm of steel plus PET clears D1's 1.14 mm, so
+nothing pokes out behind the steel. D1 in its hole locates the tile, and the PET covers
+every pad. The white diffuser inlay above has a tile-shaped recess engraved into its
+underside. The whole panel stack is 6.1 mm.
 
-To settle at the feel-and-fit mock-up (hub test H2).
+**Assembly:** solder the three wires to the tile's IN and OUT pads first, thread them
+through the steel, then lay the tile down.
+
+**Layout rules:**
+- The steel holes have to be drawn from this board's back layout, so the panel DXF
+  needs D1's and C1's positions relative to the tile outline.
+- The wire exits must land clear of any control body behind the steel.
+
+**Still to check at the mock-up:**
+- The fit and depth of the engraved recess.
+- That the tile can't shift off its D1 hole.
 
 ## Still to do before ordering
 
-- [ ] Settle the stack-height question above.
+- [ ] Check the recess and the steel holes at the mock-up (see Stack height above).
 - [ ] Panelise: a sheet of 12 tiles with snap-apart tabs and the maker's rails and fiducials (a KiCad plugin such as KiKit does this). Keep the LED's pads at right angles to the snap lines, so snapping doesn't bend the joints.
 - [ ] Pick the maker. Confirm that it assembles the LED on the back, in its reversed position, and accepts the 0.25 mm pad-to-hole gap. Choose white solder mask if offered, so light reflects up into the pocket.
 - [ ] Choose exact R1 and C1 part numbers from the maker's stock.
