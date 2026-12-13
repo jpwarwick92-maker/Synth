@@ -8,7 +8,7 @@ OUT = os.path.join(HERE, '..', '..', 'web', 'logo')
 CHROME = ('<linearGradient id="c" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbfbfb"/><stop offset=".38" stop-color="#b9bec5"/>'
           '<stop offset=".5" stop-color="#4a4f57"/><stop offset=".56" stop-color="#7b8189"/><stop offset=".72" stop-color="#f2f4f6"/><stop offset="1" stop-color="#8d939b"/></linearGradient>'
           '<filter id="s" x="-5%" y="-20%" width="110%" height="160%"><feDropShadow dx=".25" dy=".35" stdDeviation=".25" flood-color="#000" flood-opacity=".7"/></filter>')
-for src, dst in [('dreamweaver-v2.svg', 'dreamweaver.svg'), ('sonambulism-v3.svg', 'sonambulism.svg')]:
+for src, dst in [('dreamweaver-v2.svg', 'dreamweaver.svg'), ('dreamcaster-v1.svg', 'dreamcaster.svg'), ('sonambulism-v3.svg', 'sonambulism.svg')]:
     s = open(os.path.join(HERE, src)).read()
     vb = re.search(r'viewBox="([^"]+)"', s).group(1)
     cut = re.search(r'<path(?: id="cut")?[^>]* d="([^"]+)"', s).group(1)

@@ -180,7 +180,7 @@ function nameBracket(c, { width = 0, over = 0.8, turn = 0.83 } = {}) {
   const capTop = Number(text.getAttribute('y')) - capRatio * size;
   // the bottom of the control itself: its cap, its dress nut, or the foot of its fader slot
   let bottom = -Infinity;
-  for (const e of g.querySelectorAll(':scope > .cap, :scope > .enc, :scope > .bnut, :scope > .slot')) {
+  for (const e of g.querySelectorAll(':scope > .cap, :scope > .enc, :scope > .bnut, :scope > .slot, :scope > .lens')) {
     const q = e.getBBox(); bottom = Math.max(bottom, q.y + q.height);
   }
   if (!Number.isFinite(bottom)) return bracket(g, text, -1, 'bracket name');
@@ -357,10 +357,21 @@ function makeSelector(g, def, sizes, c, send) {
   });
 }
 
+// An endless encoder. size "large" is a big machined knob with no indicator line
+// (sizes.encoderLarge across, its spun face drawn as faint rings); it shows its turning by
+// a glint that walks round with it, as light does on a real spun face.
 function makeEncoder(g, def, sizes, c, send) {
-  const r = sizes.encoder / 2;
-  el('circle', { r, class: 'enc' }, g);
-  const ptr = el('line', { x1: 0, y1: -r + 0.9, x2: 0, y2: -r + 4.9, class: 'ptr' }, g);
+  const large = def.size === 'large';
+  const r = (large ? sizes.encoderLarge : sizes.encoder) / 2;
+  el('circle', { r, class: large ? 'enc large' : 'enc' }, g);
+  let ptr;
+  if (large) {
+    for (let k = 1; k <= 4; k++) el('circle', { r: r - 1.4 - k * ((r - 4) / 5), class: 'enc-spin' }, g);
+    ptr = el('path', { d: `M${-1.6},${-r + 1.2} A${r - 1.2},${r - 1.2} 0 0 1 ${1.6},${-r + 1.2}`, class: 'enc-glint' }, g);
+  } else {
+    ptr = el('line', { x1: 0, y1: -r + 0.9, x2: 0, y2: -r + 4.9, class: 'ptr' }, g);
+  }
+  if (def.label) c.labelEl = label(g, def, sizes, large ? 'encoderLarge' : 'encoder', r + 4.4);
   const hit = el('circle', { r: r + 2.5, class: 'hit' }, g);
   let lastTap = 0;
 
@@ -420,6 +431,22 @@ function makeButton(g, def, sizes, c, send) {
   });
 }
 
+// A light: a round lens of white inlay in the black shield, lettered underneath like a
+// control. The lens, its bracket and its name are one lit pocket over one LED tile under
+// the lens, so the name flashes with it. The firmware sets its colour (0xRRGGBB) as value.
+function makeLight(g, def, sizes, c) {
+  const r = (sizes.light || 6) / 2;
+  const lens = el('circle', { r, class: 'lens' }, g);
+  if (def.label) c.labelEl = label(g, def, sizes, 'light', r + 6);
+  c.draw = () => {
+    const css = c.value ? ledCss(c.value) : '';
+    lens.style.fill = css;
+    if (c.labelEl) c.labelEl.style.fill = css;
+    if (c.nameRule) c.nameRule.style.stroke = css;
+    g.classList.toggle('lit', c.value > 0);
+  };
+}
+
 // A two-position lever switch. To the firmware it is a selector with two stops.
 function makeToggle(g, def, sizes, c, send) {
   const [w, h] = sizes.toggle || [6, 11];
@@ -473,7 +500,7 @@ function ledCss(rgb) {
   return `rgb(${Math.round(r * k)}, ${Math.round(g * k)}, ${Math.round(b * k)})`;
 }
 
-const MAKERS = { knob: makeKnob, fader: makeFader, selector: makeSelector, encoder: makeEncoder, button: makeButton, toggle: makeToggle };
+const MAKERS = { knob: makeKnob, fader: makeFader, selector: makeSelector, encoder: makeEncoder, button: makeButton, toggle: makeToggle, light: makeLight };
 
 // Creates one control inside `parent` (an <svg> or <g>). `send(id, kind, value)`
 // reports hardware activity; the returned object's set() shows a position
@@ -591,10 +618,9 @@ export function buildUnderside(svg, layout, controls) {
   const bodies = [], holes = [], cuts = [], tiles = [];
 
   for (const def of layout.controls) {
-    const spec = u.bodies[def.type];
-    if (!spec) continue;
-    const key = def.type === 'knob' && def.size === 'large' ? 'knobLarge' : def.type;
-    const s = u.bodies[key] || spec;
+    const key = def.size === 'large' ? `${def.type}Large` : def.type;   // knobLarge, encoderLarge
+    const s = u.bodies[key] || u.bodies[def.type];
+    if (!s) continue;
     // a part with "travelPlus" is as long as the fader's travel plus that much; a control's
     // "underRot" (90, 180 or 270, clockwise) turns its parts, to point pins and lugs away
     const rot = ((def.underRot || 0) % 360 + 360) % 360;
@@ -661,7 +687,8 @@ export function buildUnderside(svg, layout, controls) {
   const named = new Map();
   if (inv) for (const c of controls.values()) {
     if (!c.labelEl) continue;
-    const parts = [c.labelEl, ...(c.nameRule ? [c.nameRule] : [])].map(boxOf);
+    const lens = c.type === 'light' ? c.el.querySelector('.lens') : null;
+    const parts = [c.labelEl, ...(c.nameRule ? [c.nameRule] : []), ...(lens ? [lens] : [])].map(boxOf);
     const q = { x0: Math.min(...parts.map((r) => r.x0)), y0: Math.min(...parts.map((r) => r.y0)), x1: Math.max(...parts.map((r) => r.x1)), y1: Math.max(...parts.map((r) => r.y1)) };
     named.set(c.id, q);
     pockets.push({ id: c.id, shape: grow(q, inlay.margin) });
@@ -673,9 +700,11 @@ export function buildUnderside(svg, layout, controls) {
   for (const c of controls.values()) {
     if (!c.labelEl || (sb && ringed(c))) continue;
     // the LED stays under the name; the diffuser carries its light up to the bracket
+    // (a light's LED sits under its lens instead, and carries on to the name)
     const b = c.labelEl.getBBox();
     const m = c.labelEl.parentNode.transform.baseVal.consolidate()?.matrix;
-    const x = (m ? m.e : 0) + b.x + b.width / 2 + (t.dx || 0), y = (m ? m.f : 0) + b.y + b.height / 2 + (t.dy || 0);
+    let x = (m ? m.e : 0) + b.x + b.width / 2 + (t.dx || 0), y = (m ? m.f : 0) + b.y + b.height / 2 + (t.dy || 0);
+    if (c.type === 'light') [x, y] = [c.def.x + (t.dx || 0), c.def.y + (t.dy || 0)];
     const at = ([x0, y0, x1, y1]) => ({ x0: x + x0, y0: y + y0, x1: x + x1, y1: y + y1 });
     tiles.push({ id: c.id, outline: place({ w: t.size[0], h: t.size[1] }, x, y), holes: t.holes.map(at), wires: t.wires.map(at) });
   }

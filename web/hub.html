@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clock hub face, layout H3 (mockup)</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  /* the hub mockup page only: the panel, a side-by-side view with the synth, and notes */
+  #panelwrap { max-width: 460px; }
+  #pair { display: flex; align-items: flex-start; justify-content: center; gap: 0; }
+  /* in the side-by-side view hub.js sets both widths from the two panels' widths, so they share one scale */
+  #pair.both #synthwrap { display: block; }
+  #pair.both #panelwrap { max-width: none; margin: 0; }
+  #synthwrap { display: none; position: relative; }
+  #synth { display: block; width: 100%; height: auto; font-family: "Orbitron", system-ui, sans-serif; }
+  #synth text { pointer-events: none; }
+  #lcd { width: auto; }
+  #notes { max-width: 860px; margin: 18px auto 0; color: var(--dim); font-size: 13px; columns: 2 320px; column-gap: 28px; }
+  #notes h2 { color: var(--ink); font-size: 14px; margin: 0 0 6px; letter-spacing: .03em; break-after: avoid; }
+  #notes ul { margin: 0 0 14px; padding-left: 18px; }
+  #notes li { margin: 0 0 4px; break-inside: avoid; }
+  #notes b { color: var(--ink); font-weight: 600; }
+  #checks.ok b { color: #9fd18b; }
+  #checks.bad b { color: #ff8a8a; }
+  .tag { color: var(--accent); }
+</style>
+</head>
+<body>
+<div id="bar">
+  <span class="name">Clock hub face · layout H3 · mockup</span>
+  <span class="stat" id="checks">Checks: <b>running…</b></span>
+  <span class="spacer"></span>
+  <button id="pair-toggle" aria-pressed="false" title="Show the hub beside the synth, both at the same scale">Beside the synth</button>
+  <button id="under-toggle" aria-pressed="false" title="Show what sits behind the panel: bodies, shield holes, LED tiles and selector boards">Underside</button>
+</div>
+<main id="stage">
+  <div id="pair">
+    <div id="synthwrap"><svg id="synth" xmlns="http://www.w3.org/2000/svg" aria-label="The synth's panel, layout A3, for comparison"></svg></div>
+    <div id="panelwrap">
+      <svg id="panel" xmlns="http://www.w3.org/2000/svg" aria-label="Clock hub panel"></svg>
+      <canvas id="lcd" width="320" height="240" aria-label="Hub display (mockup)"></canvas>
+    </div>
+  </div>
+  <section id="notes">
+    <h2>Try it</h2>
+    <ul>
+      <li>Press <b>Run</b>: the Beat light flashes at the tempo, amber on the downbeat, and the display counts bars.</li>
+      <li>Circle the <b>Full Moon</b> to set the tempo: slow turns move 0.1 BPM a click, a fast spin takes bigger steps.</li>
+      <li>Click <b>Tap</b> in time: four taps set the tempo; a gap over 2 s starts again.</li>
+      <li>Turn <b>Beats</b> and the display's beat pips follow; turn <b>Source</b> while running and the clock stops first.</li>
+      <li>This behaviour is a stand-in written for the mockup, not the hub's firmware, which doesn't exist yet.</li>
+    </ul>
+    <h2>From the synth's face</h2>
+    <ul>
+      <li>The same height and rows: 39 mm badge band, knob row y 39–117, tall row y 121–220, 10 mm margins, 4 mm gap; here one 90 mm column of sections, 110 mm wide.</li>
+      <li>Chrome script name, with SONAMBULISM at its true size centred under it: the panel is too narrow to set them on one line as the synth does.</li>
+      <li>Orbitron names under every control with the 20 mm lit bracket; stop names on two-step leaders at the selector's real 30° steps.</li>
+      <li>Section titles on the border, which breaks for them; the section with the display has the soft orange title, as on the synth.</li>
+      <li>The display window at the synth's display height, and Source and Beats on the synth's button line, so both line up across the two boxes.</li>
+      <li>Controls on two upright lines through both sections; the four performance knobs are left off (the multiplexer is proven on the bench instead).</li>
+      <li>15 mm Mid-Fi selector knobs, foot switches in 19.6 mm dress nuts, the 41 mm Full Moon; every body, shield hole, LED tile and selector board checked behind the panel.</li>
+    </ul>
+  </section>
+</main>
+<script type="module" src="hub.js"></script>
+</body>
+</html>

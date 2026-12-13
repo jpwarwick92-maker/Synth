@@ -120,7 +120,14 @@ button[aria-pressed="true"] { background: var(--soft); border-color: var(--soft)
 .fline { stroke: #2a231c; stroke-width: .6; }
 .enc { fill: var(--cap); stroke: var(--soft); stroke-width: .6; stroke-dasharray: .6 1.1; }
 .encoder.pushed .enc { fill: #4a2e10; }
-.btn { fill: var(--cap); stroke: var(--capline); stroke-width: .5; }
+/* a big machined encoder knob: clear-anodised aluminium, spun face, no indicator line */
+.enc.large { fill: #8f877a; stroke: var(--soft); stroke-width: .5; stroke-dasharray: .9 1.4; }
+.encoder.pushed .enc.large { fill: #7a6f60; }
+.enc-spin { fill: none; stroke: #f1e4cc; stroke-width: .25; opacity: .22; pointer-events: none; }
+.enc-glint { fill: none; stroke: #fff6e4; stroke-width: 1.1; stroke-linecap: round; opacity: .75; pointer-events: none; }
+/* a light: a round lens of white inlay, dark until its LED lights it */
+.lens { fill: #3a3128; stroke: #b3a48c; stroke-width: .28; }
+.light.lit .lens { stroke: #fff1d6; }.btn { fill: var(--cap); stroke: var(--capline); stroke-width: .5; }
 .bnut, .tnut { fill: var(--metal); opacity: .55; }
 .bnut-bevel { fill: none; stroke: #f1e4cc; stroke-width: .25; opacity: .35; }
 .hit.press { cursor: pointer; }

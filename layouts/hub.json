@@ -1,0 +1,244 @@
+{
+  "name": "H3",
+  "description": "The clock hub's face, as one column of sections. The four assignable knobs were dropped (2026-12-13): the multiplexer is proven on a bench test instead. 110 mm wide (one 90 mm column), with layout A3's rows, margins and lines. Two upright axes run through both sections, x 32.5 and x 74.4. Tempo (knob row): Tap over Run on the left axis; the Beat light over the 41 mm Full Moon on the right. Clock (tall row): the display at the synth's display height, centred, with Source and Beats under it on the synth's button line (y 193), Source under the display's source readout and Beats under its meter. 2 rotary selectors, 1 large push-encoder, 2 buttons, 1 light, 2.4 inch display.",
+  "units": "mm",
+  "panel": {
+    "width": 110,
+    "height": 230
+  },
+  "rules": {
+    "knobSpacingMin": 22,
+    "faderSpacingMin": 17,
+    "letteringGapMin": 2.5,
+    "sectionPaddingBody": 5,
+    "sectionPaddingText": 3,
+    "sectionPaddingEnds": 5,
+    "engraveMinLine": 0.25,
+    "_engrave": "As layout A3: every legend, bracket, leader, border and title is raster-engraved through the black back of the TroLase Reverse face, and every drawn line is held to engraveMinLine.",
+    "_room": "As layout A3: lettering of different controls at least letteringGapMin apart; bodies sectionPaddingBody and lettering sectionPaddingText in from their section's sides; everything sectionPaddingEnds from the top and bottom borders.",
+    "grid": "Layout A3's rows exactly: the badge band to y 39, the knob row y 39-117, the tall row y 121-220, 10 mm margins and a 4 mm gap, on one column of 90 mm.",
+    "note": "The display window sits at the synth's display height (y 131) and the selectors on the synth's button line (y 193). Tap sits on the knob row's upper line (y 55); Run's and Tempo's names share one baseline (y 111.2). Run's switch is turned a quarter turn behind the panel (underRot 90) so its lugs clear the LED tile under Tap's name."
+  },
+  "sizes": {
+    "knob": 15,
+    "knobLarge": 32,
+    "selector": 15,
+    "selectorStep": 30,
+    "encoder": 20,
+    "encoderLarge": 41,
+    "light": 7,
+    "faderCap": [
+      12,
+      20
+    ],
+    "faderSlot": 1.8,
+    "toggle": [
+      6,
+      11
+    ],
+    "toggleNut": 19.4,
+    "button": {
+      "nut": 19.6,
+      "actuator": 8.5
+    },
+    "labelY": {
+      "knob": 15.2,
+      "knobLarge": 21.9,
+      "selector": 15.2,
+      "button": 17.9,
+      "toggle": 19.8,
+      "fader": 46.1,
+      "encoderLarge": 27.2,
+      "light": 10.6
+    },
+    "selectorLeader": {
+      "elbow": 15,
+      "run": 3.5
+    },
+    "bracket": {
+      "width": 20,
+      "over": 0.8,
+      "turn": 0.83,
+      "_note": "as layout A3"
+    }
+  },
+  "underside": {
+    "note": "As layout A3's underside block, plus the Full Moon's encoder and the Beat light. The light has no body; its LED tile sits under the lens, and the lens, bracket and name are one lit pocket.",
+    "minGap": 1,
+    "bodies": {
+      "knob": {
+        "src": "Bourns PDB181, as layout A3",
+        "parts": [
+          {
+            "d": 17
+          },
+          {
+            "w": 11,
+            "h": 12.5,
+            "dy": -6.25
+          },
+          {
+            "w": 11,
+            "h": 4,
+            "dy": -14.5
+          }
+        ],
+        "shield": [
+          {
+            "d": 14
+          },
+          {
+            "w": 2.4,
+            "h": 3.8,
+            "dx": -7.8
+          }
+        ],
+        "steel": [
+          {
+            "w": 1.6,
+            "h": 3.2,
+            "dx": -7.8
+          }
+        ]
+      },
+      "selector": {
+        "src": "Alpha SR2612F, as layout A3",
+        "parts": [
+          {
+            "d": 26
+          }
+        ],
+        "shield": [
+          {
+            "d": 14.5
+          },
+          {
+            "d": 4,
+            "dx": -9.5
+          }
+        ],
+        "steel": [
+          {
+            "d": 3.4,
+            "dx": -9.5
+          }
+        ]
+      },
+      "encoderLarge": {
+        "src": "Bourns PEC11R-4220F-S0024 under the 41 mm Love My Switches Full Moon: the PEC11H's outline (same body), its nut hidden in a 14 mm shield hole well inside the knob's shadow",
+        "parts": [
+          {
+            "w": 13.6,
+            "h": 12
+          },
+          {
+            "w": 6,
+            "h": 16.5,
+            "dy": 0.25
+          }
+        ],
+        "shield": [
+          {
+            "d": 14
+          }
+        ]
+      },
+      "button": {
+        "src": "Love My Switches standard soft-touch foot switch, as layout A3",
+        "parts": [
+          {
+            "w": 13.5,
+            "h": 22.5,
+            "dy": -0.85
+          },
+          {
+            "w": 7.5,
+            "h": 8,
+            "dy": -16.1
+          }
+        ],
+        "shield": [
+          {
+            "d": 18
+          }
+        ]
+      }
+    },
+    "display": { "src": "red 2.4 inch SPI board, as layout A3", "w": 77.2, "h": 42.8, "dx": 4.85 },
+    "selectorBoard": {
+      "src": "as layout A3",
+      "ring": {
+        "inner": 9.5,
+        "outer": 17.5
+      },
+      "pad": [
+        7,
+        5
+      ],
+      "led": [
+        6.8,
+        3.8
+      ],
+      "wires": [
+        135,
+        -135
+      ],
+      "wireR": 16.2,
+      "wire": [
+        3,
+        3
+      ],
+      "pocketMargin": 0.6,
+      "web": 1.5
+    },
+    "inlay": { "src": "as layout A3", "margin": 0.6, "web": 1.5 },
+    "tile": {
+      "size": [
+        12,
+        10
+      ],
+      "holes": [
+        [
+          -3.3,
+          -3.4,
+          1.9,
+          3.4
+        ]
+      ],
+      "wires": [
+        [
+          -5.6,
+          -3.7,
+          -4,
+          3.7
+        ],
+        [
+          4,
+          -3.7,
+          5.6,
+          3.7
+        ]
+      ]
+    }
+  },
+  "sections": [
+    { "title": "Tempo", "x": 10, "y": 39, "w": 90, "h": 78 },
+    { "title": "Clock", "x": 10, "y": 121, "w": 90, "h": 99, "accent": "soft" }
+  ],
+  "display": { "x": 30.52, "y": 131, "w": 48.96, "h": 36.72, "bezel": 1.6 },
+  "controls": [
+    { "id": "btn_tap", "type": "button", "x": 32.5, "y": 55, "label": "Tap" },
+    { "id": "btn_run", "type": "button", "x": 32.5, "y": 93.3, "label": "Run", "underRot": 90 },
+    { "id": "hub_beat", "type": "light", "x": 74.4, "y": 47.6, "label": "Beat" },
+    { "id": "hub_tempo", "type": "encoder", "size": "large", "x": 74.4, "y": 84, "label": "Tempo" },
+    { "id": "hub_source", "type": "selector", "x": 32.5, "y": 193, "label": "Source", "stops": [ "USB", "MIDI", "INT" ] },
+    { "id": "hub_beats", "type": "selector", "x": 74.4, "y": 193, "label": "Beats", "stops": [ "2", "3", "4", "5", "6", "7" ] }
+  ],
+  "badges": [
+    { "src": "logo/dreamcaster.svg", "x": 9, "y": 5, "w": 92, "h": 17.3, "_note": "the Dreamcaster script scaled down to the panel width less 9 mm each side (65% of H2)" },
+    { "src": "logo/sonambulism.svg", "x": 24.61, "y": 26.5, "w": 60.79, "h": 6.81, "_note": "SONAMBULISM at its true size, stacked centred under the script (no room beside it on a narrow panel)" }
+  ],
+  "texts": [
+    { "x": 10, "y": 226.4, "text": "REAR: POWER, 12 V, USB, MIDI IN, OUT 1-4, PROG", "size": 2.6, "style": "note" }
+  ]
+}
