@@ -113,22 +113,31 @@ const setKnobs = async (page, mode) => {
 };
 // Measured on the drawn panel: every piece of lettering and every control body, in millimetres.
 // Returns a description of each overlap, or of lettering that leaves its section or the panel.
-const findClashes = (page) => page.evaluate(() => {
+// `room` asks for breathing room as well: { lettering } mm between the lettering of different
+// controls, and { body, text } mm between a section's sides and the bodies and lettering in it.
+const findClashes = (page, room = {}) => page.evaluate((room) => {
   const svg = document.getElementById('panel');
   const mm = svg.viewBox.baseVal.width / svg.getBoundingClientRect().width;
   const box = (e) => { const r = e.getBoundingClientRect(); return { l: r.left * mm, t: r.top * mm, r: r.right * mm, b: r.bottom * mm }; };
   const owner = (e) => e.closest('.ctl')?.dataset.id || '';
   const hits = (a, b, gap) => a.l < b.r - gap && b.l < a.r - gap && a.t < b.b - gap && b.t < a.b - gap;
   // lettering: every text, and every pictogram that stands in for a stop's text (by its fixed box)
-  const texts = [...svg.querySelectorAll('text'), ...svg.querySelectorAll('.picto-box')]
-    .map((e) => ({ what: e.tagName === 'text' ? `"${e.textContent}"` : `pictogram "${e.parentNode.querySelector('title').textContent}"`, id: owner(e), ...box(e) }));
-  const bodies = [...svg.querySelectorAll('.cap, .enc, .btn, .tslot, .fcap, .bezel')].map((e) => ({ what: owner(e) || 'display', id: owner(e), ...box(e) }));
+  // and every bracket rule, which belongs to the lettering it runs along
+  const what = (e) => e.tagName === 'text' ? `"${e.textContent}"`
+    : e.classList.contains('bracket') ? `the bracket of "${e.parentNode.querySelector('.label')?.textContent || ''}"`
+    : `pictogram "${e.parentNode.querySelector('title').textContent}"`;
+  const texts = [...svg.querySelectorAll('text'), ...svg.querySelectorAll('.picto-box'), ...svg.querySelectorAll('.bracket')]
+    .map((e) => ({ what: what(e), id: owner(e), ...box(e) }));
+  const bodies = [...svg.querySelectorAll('.cap, .enc, .btn, .bnut, .tnut, .tslot, .fcap, .bezel')].map((e) => ({ what: owner(e) || 'display', id: owner(e), ...box(e) }));
   const frame = box(svg.querySelector('.plate'));
   const out = [];
   for (let i = 0; i < texts.length; i++) {
     const t = texts[i];
     if (t.l < frame.l || t.r > frame.r || t.t < frame.t || t.b > frame.b) out.push(`${t.what} runs off the panel`);
-    for (let j = i + 1; j < texts.length; j++) if (hits(t, texts[j], 0.15)) out.push(`${t.what} on ${texts[j].what}`);
+    for (let j = i + 1; j < texts.length; j++) {
+      if (hits(t, texts[j], 0.15)) out.push(`${t.what} on ${texts[j].what}`);
+      else if (room.lettering && t.id !== texts[j].id && hits(t, texts[j], -room.lettering)) out.push(`${t.what} within ${room.lettering} mm of ${texts[j].what}`);
+    }
     for (const b of bodies) if (b.id !== t.id && hits(t, b, 0.15)) out.push(`${t.what} on ${b.what}`);
   }
   for (let i = 0; i < bodies.length; i++)
@@ -140,9 +149,19 @@ const findClashes = (page) => page.evaluate(() => {
     if (!t.id) continue;
     const s = sections.find((q) => (t.l + t.r) / 2 > q.l && (t.l + t.r) / 2 < q.r && (t.t + t.b) / 2 > q.t && (t.t + t.b) / 2 < q.b);
     if (!s || t.l < s.l + 0.5 || t.r > s.r - 0.5 || t.t < s.t + 0.5 || t.b > s.b - 0.5) out.push(`${t.what} crosses its section's outline`);
+    else if (room.text && (t.l < s.l + room.text || t.r > s.r - room.text)) out.push(`${t.what} within ${room.text} mm of its section's side`);
+    else if (room.ends && (t.t < s.t + room.ends || t.b > s.b - room.ends)) out.push(`${t.what} within ${room.ends} mm of its section's top or bottom`);
+  }
+  // bodies (knobs, nuts, caps) keep their distance from their section's sides too
+  if (room.body) for (const b of bodies) {
+    if (!b.id) continue;
+    const cx = (b.l + b.r) / 2, cy = (b.t + b.b) / 2;
+    const s = sections.find((q) => cx > q.l && cx < q.r && cy > q.t && cy < q.b);
+    if (s && (b.l < s.l + room.body || b.r > s.r - room.body)) out.push(`${b.what} within ${room.body} mm of its section's side`);
+    else if (s && room.ends && (b.t < s.t + room.ends || b.b > s.b - room.ends)) out.push(`${b.what} within ${room.ends} mm of its section's top or bottom`);
   }
   return out;
-});
+}, room);
 
 // The display's colours (the amber palette): the accent for names and titles, the line colour for curves, the ink for values.
 const ACCENT = [0xff, 0x6a, 0x1f], LINE = [0xff, 0xb0, 0x00], INK = [0xff, 0xe9, 0xc4];
@@ -193,7 +212,8 @@ try {
           if (Math.abs(f.x - r.x) < 18 && Math.abs(f.y - r.y) < f.travel / 2 + 12) tight.push(`${f.id}/${r.id} too close`);
       check(tight.length === 0, `knob, selector, encoder and switch centres at least ${minKnob} mm apart; faders at least ${minFader} mm`, tight.join(', '));
 
-      // The sections sit on a grid: rows of equal height, the same columns in every row, one gap throughout.
+      // The sections sit on a grid: the same columns in every row, every section in a row the
+      // same height (the rows may differ: faders need a taller row than knobs), one gap throughout.
       const rows = new Map();
       for (const sec of layout.sections) {
         if (!rows.has(sec.y)) rows.set(sec.y, []);
@@ -201,11 +221,11 @@ try {
       }
       const edges = [...rows.values()].map((r) => r.sort((p, q) => p.x - q.x).flatMap((sec) => [sec.x, sec.x + sec.w]).join(' '));
       check(rows.size === 2 && new Set(edges).size === 1, 'every upright edge of a section in one row lines up with one in the other', edges.join(' | '));
-      check(new Set(layout.sections.map((sec) => sec.h)).size === 1, 'the sections are all the same height');
+      check([...rows.values()].every((r) => new Set(r.map((sec) => sec.h)).size === 1), 'the sections in each row are the same height');
       const gaps = new Set();
       for (const r of rows.values()) for (let k = 1; k < r.length; k++) gaps.add(r[k].x - (r[k - 1].x + r[k - 1].w));
       const ys = [...rows.keys()].sort((p, q) => p - q);
-      gaps.add(ys[1] - (ys[0] + layout.sections[0].h));
+      gaps.add(ys[1] - (ys[0] + rows.get(ys[0])[0].h));
       check(gaps.size === 1, 'the gap between neighbouring sections is the same everywhere, across and down', [...gaps].join(', '));
       const first = [...rows.values()][0];
       check(first[0].x === layout.panel.width - (first[first.length - 1].x + first[first.length - 1].w), 'the margin is the same at both ends of the panel');
@@ -217,6 +237,29 @@ try {
       // measured on the drawn panel: boxes of all lettering and all control bodies
       const clashes = await findClashes(page);
       check(clashes.length === 0, 'no label overlaps another label, a control or a section outline', clashes.slice(0, 12).join('; '));
+      // and breathing room, as the layout's rules ask: between neighbours' lettering, and inside each section
+      const r = layout.rules;
+      const roomy = await findClashes(page, { lettering: r.letteringGapMin, body: r.sectionPaddingBody, text: r.sectionPaddingText, ends: r.sectionPaddingEnds });
+      const spare = roomy.filter((m) => m.includes(' within '));
+      check(spare.length === 0, `lettering of neighbours at least ${r.letteringGapMin} mm apart; bodies ${r.sectionPaddingBody} mm and lettering ${r.sectionPaddingText} mm in from their section's sides${r.sectionPaddingEnds ? `, everything ${r.sectionPaddingEnds} mm from its top and bottom` : ''}`, spare.slice(0, 16).join('; '));
+
+      // every line that is engraved into the face is wide enough for the laser to engrave cleanly
+      if (r.engraveMinLine) {
+        const thin = await page.evaluate((min) => {
+          const out = new Set();
+          for (const e of document.querySelectorAll('#panel .section, #panel .bracket, #panel .tick, #panel .picto path')) {
+            const w = parseFloat(getComputedStyle(e).strokeWidth);
+            if (!(w >= min - 1e-6)) out.add(`${e.getAttribute('class') || e.parentNode.getAttribute('class')} ${w} mm`);
+          }
+          return [...out];
+        }, r.engraveMinLine);
+        check(thin.length === 0, `every engraved line at least ${r.engraveMinLine} mm wide`, thin.join('; '));
+      }
+
+      // behind the panel: control bodies clear of each other, and every LED tile clear of
+      // the shield holes for nuts, with its holes through the steel clear of every body
+      const under = await page.evaluate(() => window.__synth.underside);
+      check(Array.isArray(under) && under.length === 0, 'underside: no body, shield hole or LED tile collides', (under || []).slice(0, 12).join('; '));
     }
     await page.close();
 
@@ -226,7 +269,11 @@ try {
       tweak: (p) => p.route('**/layouts/a3.json', async (route) => {
         const res = await route.fetch();
         const json = await res.json();
-        json.controls.find((c) => c.id === 'filter_env_amount').x -= 14;
+        // put it 6 mm from its neighbour, wherever the layout has them: the caps must overlap
+        const moved = json.controls.find((c) => c.id === 'filter_env_amount');
+        const next = json.controls.find((c) => c.id === 'filter_keytrack');
+        moved.x = next.x + 6;
+        moved.y = next.y;
         await route.fulfill({ response: res, json });
       }),
     });

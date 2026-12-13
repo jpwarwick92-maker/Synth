@@ -1,4 +1,14 @@
 /* A retro hi-fi look: warm blacks, cream lettering, amber lights. */
+
+/* The panel's lettering: Orbitron (The League of Moveable Type, SIL Open Font License, see
+   fonts/OFL.txt), one variable file with every weight: rounded-square capitals after a 70s
+   hi-fi badge. Control names bold, position names lighter, smaller and widely spaced. */
+@font-face {
+  font-family: "Orbitron";
+  src: url("fonts/Orbitron%5Bwght%5D.ttf") format("truetype");
+  font-weight: 400 900;
+  font-display: block;
+}
 :root {
   --bg: #14110e;
   --plate: #231e19;
@@ -60,7 +70,7 @@ button[aria-pressed="true"] { background: var(--soft); border-color: var(--soft)
 /* ---- the panel ---- */
 #stage { flex: 1 1 auto; overflow: auto; padding: 14px; min-height: 0; }
 #panelwrap { position: relative; width: 100%; max-width: 1700px; margin: 0 auto; }
-#panel { display: block; width: 100%; height: auto; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+#panel { display: block; width: 100%; height: auto; font-family: "Orbitron", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
 #lcd { position: absolute; background: #000; pointer-events: none; }
 #zoom {
   position: fixed; right: 14px; bottom: 150px; z-index: 5;
@@ -72,10 +82,10 @@ button[aria-pressed="true"] { background: var(--soft); border-color: var(--soft)
 
 .plate { fill: var(--plate); }
 .section { fill: none; stroke: var(--line); stroke-width: .35; }
-.stitle { fill: var(--accent); font-size: 3.1px; font-weight: 600; letter-spacing: .4px; }
+.stitle { fill: var(--accent); font-size: 3.6px; font-weight: 700; letter-spacing: .9px; text-anchor: middle; }
 .stitle.soft { fill: var(--soft); }
-.ptext { fill: var(--dim); letter-spacing: .15px; }
-.ptext.title { fill: #f3e6cf; font-weight: 600; letter-spacing: 1px; }
+.ptext { fill: var(--dim); font-weight: 500; letter-spacing: .4px; }
+.ptext.title { fill: #f3e6cf; font-weight: 700; letter-spacing: 1.2px; }
 .bezel { fill: #0b0907; stroke: #3a2f25; stroke-width: .3; }
 
 .ctl { touch-action: none; }
@@ -84,12 +94,20 @@ button[aria-pressed="true"] { background: var(--soft); border-color: var(--soft)
 .cap.large { fill: #1b1714; stroke: #e8833a; }
 .ptr { stroke: #f1e4cc; stroke-width: .9; stroke-linecap: round; }
 .ptr.large { stroke: #e8833a; stroke-width: 1; }
-.label { fill: var(--ink); font-size: 3px; text-anchor: middle; }
-.caption { fill: var(--dim); font-size: 2.8px; text-anchor: start; }
+/* a control's name: bold capitals, a little open */
+.label { fill: var(--ink); font-size: 2.7px; font-weight: 700; letter-spacing: .22px; text-transform: uppercase; text-anchor: middle; }
 #panel text, #rear text { pointer-events: none; }   /* lettering never gets in the way of a control */
 .tick { stroke: #7a6a58; stroke-width: .45; stroke-linecap: round; }
 .tick.on { stroke: var(--accent); }
-.stop { fill: #b3a48c; font-size: 2.6px; font-weight: 600; letter-spacing: .1px; }
+.tick.lead { fill: none; stroke-width: .3; stroke-linejoin: round; }
+/* the clock's bracket rules: a thin line along a position's name, its end turned toward the switch */
+/* nothing is printed on the face: a bracket is white inlay like its lettering, lit with it */
+.bracket { fill: none; stroke: #b3a48c; stroke-width: .28; stroke-linejoin: miter; }
+.bracket.name { stroke: var(--ink); }
+.bracket.on { stroke: var(--accent); }
+.button.lit .bracket.name { stroke: var(--soft); }
+/* a position's name: lighter, smaller, widely spaced (AUTO OFF ON) */
+.stop { fill: #b3a48c; font-size: 2.3px; font-weight: 500; letter-spacing: .38px; text-transform: uppercase; }
 .stop.on { fill: #fff1d6; }
 .picto path { fill: none; stroke: #b3a48c; stroke-width: .35; stroke-linejoin: round; stroke-linecap: round; }
 .picto.on path { stroke: #fff1d6; stroke-width: .45; }
@@ -102,10 +120,27 @@ button[aria-pressed="true"] { background: var(--soft); border-color: var(--soft)
 .fline { stroke: #2a231c; stroke-width: .6; }
 .enc { fill: var(--cap); stroke: var(--soft); stroke-width: .6; stroke-dasharray: .6 1.1; }
 .encoder.pushed .enc { fill: #4a2e10; }
-.btn { fill: var(--cap); stroke: var(--capline); stroke-width: .5; cursor: pointer; touch-action: none; }
-.btnlabel { fill: var(--ink); font-size: 2.5px; font-weight: 600; letter-spacing: .1px; text-anchor: middle; pointer-events: none; }
+.btn { fill: var(--cap); stroke: var(--capline); stroke-width: .5; }
+.bnut, .tnut { fill: var(--metal); opacity: .55; }
+.bnut-bevel { fill: none; stroke: #f1e4cc; stroke-width: .25; opacity: .35; }
+.hit.press { cursor: pointer; }
+
+/* the underside layer: shown over a dimmed front with the "Underside" button */
+.underside { display: none; pointer-events: none; }
+#panel.show-under .underside { display: inline; }
+#panel.show-under > :not(.underside):not(.plate):not(.section) { opacity: .3; }
+#panelwrap.show-under #lcd { visibility: hidden; }
+.ubody { fill: rgba(120, 170, 255, .16); stroke: #7aaaff; stroke-width: .3; }
+.uhole { fill: none; stroke: #d6c7ad; stroke-width: .25; stroke-dasharray: .8 .6; }
+.utile { fill: rgba(255, 176, 0, .12); stroke: var(--accent); stroke-width: .25; }
+.usteel { fill: rgba(255, 176, 0, .45); stroke: none; }
+.uwire { fill: #e8f0ff; stroke: none; opacity: .8; }
+.ucut { fill: #e8f0ff; stroke: #7aaaff; stroke-width: .2; }
+.ucut.bad { fill: #e5484d; }
+.upocket { fill: none; stroke: #fff1d6; stroke-width: .15; stroke-dasharray: .4 .4; }
+.upocket.bad, .ubody.bad, .uhole.bad, .utile.bad { stroke: #e5484d; stroke-width: .5; fill: rgba(229, 72, 77, .22); }
+.button.lit .label { fill: var(--soft); }
 .button.lit .btn { fill: var(--soft); stroke: var(--soft); }
-.button.lit .btnlabel { fill: var(--on-soft); }
 .button.down .btn { stroke: #f1e4cc; }
 .ctl.unknown .cap, .ctl.unknown .btn, .ctl.unknown .fcap, .ctl.unknown .enc { stroke: #e5484d; fill: #3a1518; }
 
