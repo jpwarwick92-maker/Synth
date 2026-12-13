@@ -5,6 +5,11 @@
 # Usage: python build_logo.py <out base> '<json params>'   (Astrotone v6: see V6 below; DREAM for Dreamweaver)
 # V6 = '{"nibW":2.1,"nibH":0.7,"nibAngle":40,"slant":14,"barRise":1.8,"tailDrop":3.6,"tailEndX":-1.5,"tailLift":2.4,"star":3.0,"kern":{"1":0.8,"4":1.0,"6":1.0,"8":0.8}}'
 # DREAM = '{"word":"Dreamweaver","end":"moon","nibW":2.1,"nibH":0.7,"nibAngle":40,"slant":14,"tailDrop":3.4,"tailEndX":-8,"tailLift":1.2,"moon":3.2}'
+# CASTER = '{"word":"Dreamcaster","end":"star","nibW":2.1,"nibH":0.7,"nibAngle":40,"slant":14,"tailDrop":3.4,"tailEndX":-8,"tailLift":1.2,"star":3.0,
+#   "glyphs":{"c":[-5,6,[[[-5,4],[-3,1],[-0.5,0],[1.5,0.3],[2.3,1.4],[1.5,2.3],[0.6,1.7]],[[-0.5,0],[-3,1],[-4,2],[-5,4],[-5,6],[-4,8],[-2,9],[1,9],[4,7],[6,4]]]],
+#   "t":[-3,6,[[[-3,4],[-1,1],[1,-3]],[[4,-12],[-2,6],[-2,8],[-1,9],[1,9],[3,8],[4,7],[6,4]],[[-3.5,-3.6],[6.5,-4.8]]]]}}'
+#   (the clock hub's placeholder name: a c entered from the left with a curl on top, so the join
+#   into it doesn't close it into an e, and a t whose bar rises a little, so it is kept on its own)
 # Needs shapely, numpy, pillow.
 import sys, math, json
 import numpy as np

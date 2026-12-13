@@ -13,6 +13,7 @@ and the panel layout can be played before any hardware exists.
 | `targets/teensy/` | Thin wrapper that builds the core for the Teensy 4.1 (PlatformIO). Compile-checked on every push; not yet run on a board. |
 | `web/` | The page. It is fake hardware only: it draws the panel, reports raw control positions and MIDI bytes, shows the firmware's display buffer, lights each control's label in the colour the firmware asks for, and plays its audio. It can also plug a microphone into the firmware's audio input, send it MIDI clock, and pass on what leaves by its MIDI out. |
 | `layouts/a3.json` | The panel layout in millimetres. The page draws whatever this file says. |
+| `layouts/hub.json`, `web/hub.html` | The clock hub's face (layout H3, 110 x 230 mm, one column of sections, no performance knobs) in the same format, and a mockup page that draws it with the synth page's panel code, runs the page tests' layout checks on it, shows its underside and shows it beside the synth. Its behaviour is a stand-in, not hub firmware. Served at `hub.html` after `make site`; `hub.html?layout=name` draws `layouts/name.json` instead. |
 | `tests/native/` | Engine and display tests that render audio and display frames with no browser. `make test` leaves the frames, and a few of the renders as sound files, in `build/out`. |
 | `tests/page/` | Page tests in a headless browser (mouse, touch, MIDI). |
 | `docs/controls.md` | Every control with its MIDI controller number, generated from the firmware's table. |
