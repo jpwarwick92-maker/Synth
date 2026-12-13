@@ -145,7 +145,11 @@ button[aria-pressed="true"] { background: var(--soft); border-color: var(--soft)
 .ucut { fill: #e8f0ff; stroke: #7aaaff; stroke-width: .2; }
 .ucut.bad { fill: #e5484d; }
 .upocket { fill: none; stroke: #fff1d6; stroke-width: .15; stroke-dasharray: .4 .4; }
-.upocket.bad, .ubody.bad, .uhole.bad, .utile.bad { stroke: #e5484d; stroke-width: .5; fill: rgba(229, 72, 77, .22); }
+.uboard { fill: rgba(255, 176, 0, .08); stroke: var(--accent); stroke-width: .25; }
+.uboardhole { fill: none; stroke: var(--accent); stroke-width: .2; }
+.uled { fill: none; stroke: var(--accent); stroke-width: .12; opacity: .6; }
+.uwindow { fill: rgba(255, 176, 0, .5); stroke: none; }
+.upocket.bad, .ubody.bad, .uhole.bad, .utile.bad, .uboard.bad { stroke: #e5484d; stroke-width: .5; fill: rgba(229, 72, 77, .22); }
 .button.lit .label { fill: var(--soft); }
 .button.lit .btn { fill: var(--soft); stroke: var(--soft); }
 .button.down .btn { stroke: #f1e4cc; }

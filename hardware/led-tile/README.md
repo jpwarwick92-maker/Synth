@@ -90,6 +90,15 @@ same way. Use whichever routes more tidily behind the panel.
 
 ## Stack height (settled 2026-12-12)
 
+> **Superseded on 2026-12-13 for the clock hub.** The tile now sits **behind the steel**:
+> - **Mounting:** its flat front is taped to the back of the steel with a clear double-sided polyester patch, which also insulates it. A laser-cut template that locates on the control holes positions it.
+> - **Light:** D1 shines through a round Ø6 window in the steel.
+> - **Wires and inlays:** the wires stay behind the panel. The inlays have no recess, and the clear PET is left whole over the windows.
+> - **Why the template:** D1's lens sits about 0.16 mm below the tile's front face, so D1 can't locate the tile.
+> - **Rev B:** worth adding two small unplated holes for locating pins, and pulling the front copper back about 0.5 mm from the edges and the light hole.
+>
+> See `hardware/hub-panel/README.md`. The synth's layout A3 still uses the arrangement below until it is redrawn.
+
 The tile is about 1.95 mm deep, from its front face to the back of the LED. The
 SK6812MINI-E package is 1.78 mm tall, and its leads sit 0.64 mm below its top (OPSCO
 datasheet rev 02). So on a 0.8 mm board, 1.14 mm of D1 plus solder sticks out behind the
@@ -118,7 +127,7 @@ through the steel, then lay the tile down.
 
 - [ ] Check the recess and the steel holes at the mock-up (see Stack height above).
 - [ ] Panelise: a sheet of 12 tiles with snap-apart tabs and the maker's rails and fiducials (a KiCad plugin such as KiKit does this). Keep the LED's pads at right angles to the snap lines, so snapping doesn't bend the joints.
-- [ ] Pick the maker. Confirm that it assembles the LED on the back, in its reversed position, and accepts the 0.25 mm pad-to-hole gap. Choose white solder mask if offered, so light reflects up into the pocket.
+- [ ] Pick the maker. Confirm that it assembles the LED on the back, in its reversed position, and accepts the 0.25 mm pad-to-hole gap. Behind the steel the mask colour no longer reflects light into a pocket, so black is fine (it was white for the old in-front stack).
 - [ ] Choose exact R1 and C1 part numbers from the maker's stock.
 - [ ] Print the board 1:1 on paper and lay a real LED on the footprint (hub test H4).
 - [ ] Independent review of the schematic and board (hub test R4).
