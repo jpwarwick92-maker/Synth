@@ -31,3 +31,12 @@ CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
 ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
 POSSIBILITY OF SUCH DAMAGE.
 ```
+
+## Orbitron
+
+`web/fonts/Orbitron[wght].ttf` is Orbitron, by Matt McInerney / The League of Moveable
+Type (https://github.com/theleagueof/orbitron), the variable font with every weight,
+taken from the Google Fonts repository (github.com/google/fonts, `ofl/orbitron`). It
+sets the lettering on the drawn panel. It is licensed under the SIL Open Font License
+1.1, whose full text is in `web/fonts/OFL.txt`: Copyright 2018 The Orbitron Project
+Authors, with Reserved Font Name "Orbitron".

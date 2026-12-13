@@ -43,7 +43,9 @@ const ICONS = {
   square: 'M0,0.8 L0,-0.8 L0.5,-0.8 L0.5,0.8 L1,0.8 L1,-0.8',
   triangle: 'M0,0 L0.25,-0.8 L0.75,0.8 L1,0',
   sine: sinePath(),
-  supersaw: 'M0,0.8 L0.5,-0.8 L0.5,0.8 L1,-0.8 M0.12,0.8 L0.62,-0.8 L0.62,0.8 L1,-0.4',
+  // one line: a saw with a step in the middle of every ramp, as two detuned saws summed
+  // draw it (the second saw's reset lands halfway up the first one's ramp)
+  supersaw: 'M0,0.8 L0.25,-0.2 L0.25,0.2 L0.5,-0.8 L0.5,0.8 L0.75,-0.2 L0.75,0.2 L1,-0.8',
   doodle: 'M0,0.2 L0.14,-0.6 L0.28,0.45 L0.42,-0.15 L0.57,0.75 L0.72,-0.8 L0.86,0.1 L1,-0.35',
   random: 'M0,0.3 L0.25,0.3 L0.25,-0.6 L0.5,-0.6 L0.5,0.7 L0.75,0.7 L0.75,-0.2 L1,-0.2',
 };
@@ -128,12 +130,80 @@ function pxPerMm(svg) {
 
 // ---- the control types ----
 
+// A control's name, lettered below it. How far below (to the baseline; the middle of
+// the lettering is about 1 mm higher) comes from the layout's sizes.labelY for the
+// control's type, so the LED tile under it can clear the control's nut and body;
+// a control may move its own with labelDx / labelDy.
+// The clock radio's bracket rule: a thin line along a piece of lettering, on the side toward
+// its control, its ends turned toward the control. dir 1 puts it under the lettering with the
+// ends turned down, -1 over it with the ends turned up. It is as wide as the lettering is
+// measured, or reckoned from the letters while nothing can be measured.
+const BRACKET = { gap: 0.75, over: 0.8, turn: 0.83 };
+function bracket(g, text, dir, cls = 'bracket') {
+  let b = null;
+  try { b = text.getBBox(); } catch { /* not drawn yet */ }
+  if (!b || !b.width) {
+    const n = text.textContent.length, x = Number(text.getAttribute('x') || 0), y = Number(text.getAttribute('y') || 0);
+    const w = n * 1.7 + (n - 1) * 0.38;
+    b = { x: x - w / 2, width: w, y: y - 1.75, height: 1.75 };
+  }
+  const { gap, over, turn } = BRACKET;
+  const x0 = b.x - over, x1 = b.x + b.width + over;
+  const y = dir > 0 ? b.y + b.height + gap : b.y - gap;
+  return el('polyline', { points: `${x0},${y + dir * turn} ${x0},${y} ${x1},${y} ${x1},${y + dir * turn}`, class: cls }, g);
+}
+
+// The bracket over a control's name: one standard width for every control (a name wider
+// than that gets a bracket overhanging it by `over` on each side instead), set halfway
+// between the bottom of the control and the top of the capitals, the line and its turned-up
+// ends taken together.
+let capRatio = 0;
+// the height of the panel lettering's capitals, as a share of its font size
+function capOf(text) {
+  if (!capRatio) {
+    try {
+      const ctx = document.createElement('canvas').getContext('2d');
+      ctx.font = `700 100px ${getComputedStyle(text).fontFamily}`;
+      capRatio = ctx.measureText('H').actualBoundingBoxAscent / 100;
+    } catch { /* below */ }
+    if (!(capRatio > 0)) capRatio = 0.7;
+  }
+  return capRatio;
+}
+function nameBracket(c, { width = 0, over = 0.8, turn = 0.83 } = {}) {
+  const g = c.labelEl.parentNode, text = c.labelEl;
+  capOf(text);
+  let b;
+  try { b = text.getBBox(); } catch { return bracket(g, text, -1, 'bracket name'); }
+  if (!b.width) return bracket(g, text, -1, 'bracket name');
+  const size = parseFloat(getComputedStyle(text).fontSize) || 2.7;
+  const capTop = Number(text.getAttribute('y')) - capRatio * size;
+  // the bottom of the control itself: its cap, its dress nut, or the foot of its fader slot
+  let bottom = -Infinity;
+  for (const e of g.querySelectorAll(':scope > .cap, :scope > .enc, :scope > .bnut, :scope > .slot')) {
+    const q = e.getBBox(); bottom = Math.max(bottom, q.y + q.height);
+  }
+  if (!Number.isFinite(bottom)) return bracket(g, text, -1, 'bracket name');
+  const half = Math.max(width, b.width + 2 * over) / 2, mid = b.x + b.width / 2;
+  const y = (bottom + capTop) / 2 + turn / 2;
+  return el('polyline', { points: `${mid - half},${y - turn} ${mid - half},${y} ${mid + half},${y} ${mid + half},${y - turn}`, class: 'bracket name' }, g);
+}
+
+// A name set beside its control (labelAnchor "start") starts at labelDx, so a longer name
+// grows away from the control instead of back into it.
+function label(g, def, sizes, kind, fallback) {
+  const y = def.labelDy ?? sizes.labelY?.[kind] ?? fallback;
+  const attrs = { x: def.labelDx || 0, y, class: 'label' };
+  if (def.labelAnchor) attrs.style = `text-anchor: ${def.labelAnchor}`;   // a style, as the .label class sets the middle
+  return el('text', attrs, g, def.label);
+}
+
 function makeKnob(g, def, sizes, c, send) {
   const large = def.size === 'large';
   const r = (large ? sizes.knobLarge : sizes.knob) / 2;
   el('circle', { r, class: large ? 'cap large' : 'cap' }, g);
   const ptr = el('line', { x1: 0, y1: -r + 0.9, x2: 0, y2: -r + 0.9 + (large ? 6 : 4), class: large ? 'ptr large' : 'ptr' }, g);
-  if (def.label) c.labelEl = el('text', { y: r + 4.4, class: 'label' }, g, def.label);
+  if (def.label) c.labelEl = label(g, def, sizes, large ? 'knobLarge' : 'knob', r + 4.4);
   const hit = el('circle', { r: r + 2.5, class: 'hit' }, g);
 
   c.draw = () => ptr.setAttribute('transform', `rotate(${-135 + (270 * c.value) / POT_MAX})`);
@@ -166,7 +236,7 @@ function makeFader(g, def, sizes, c, send) {
   const cap = el('g', {}, g);
   el('rect', { x: -capW / 2, y: -capH / 2, width: capW, height: capH, rx: 0.9, class: 'fcap' }, cap);
   el('line', { x1: -capW / 2 + 1.2, y1: 0, x2: capW / 2 - 1.2, y2: 0, class: 'fline' }, cap);
-  if (def.label) c.labelEl = el('text', { y: travel / 2 + capH / 2 + 5.6, class: 'label' }, g, def.label);
+  if (def.label) c.labelEl = label(g, def, sizes, 'fader', travel / 2 + capH / 2 + 5.6);
   const hit = el('rect', { x: -6.5, y: -travel / 2 - 5, width: 13, height: travel + 10, class: 'hit' }, g);
 
   c.draw = () => cap.setAttribute('transform', `translate(0 ${travel / 2 - (travel * c.value) / POT_MAX})`);
@@ -192,42 +262,62 @@ function makeFader(g, def, sizes, c, send) {
 function makeSelector(g, def, sizes, c, send) {
   const stops = def.stops;
   const n = stops.length;
-  const spacing = n === 3 ? 45 : n >= 6 ? 34 : 40;   // six stops are packed a little closer, to keep them all above the knob
+  // the switch's own step between positions (30 degrees on the 12-position Alpha SR2612F)
+  const spacing = sizes.selectorStep || (n === 3 ? 45 : n >= 6 ? 34 : 40);
   const angle = (i) => (i - (n - 1) / 2) * spacing;
   const r = sizes.selector / 2;
   const ticks = [], labels = [];
   for (let i = 0; i < n; i++) {
     const a = (angle(i) * Math.PI) / 180;
     const sx = Math.sin(a), cy = -Math.cos(a);
-    ticks.push(el('line', { x1: sx * (r + 1.6), y1: cy * (r + 1.6), x2: sx * (r + 3.4), y2: cy * (r + 3.4), class: 'tick' }, g));
     const anchor = angle(i) < -10 ? 'end' : angle(i) > 10 ? 'start' : 'middle';
-    const lr = r + (n >= 6 ? 8 : 5);   // six labels need a wider ring to keep clear of each other
+    const side = anchor === 'end' ? -1 : anchor === 'start' ? 1 : 0;
+    // With sizes.selectorLeader ({ elbow, run, gap }, or one per stop count), each stop is a
+    // two-step leader: out along its angle to the elbow radius, then level, away from the
+    // knob, to its name. Without it, a short tick with the name on a ring beyond it.
+    // (tx, ty) is where a name's text starts (its baseline); iy is the middle of a pictogram.
+    const lead = sizes.selectorLeader?.[n] ?? sizes.selectorLeader;
+    let tx, ty, iy;
+    if (lead && lead.elbow) {
+      const ex = sx * lead.elbow, ey = cy * lead.elbow, run = side ? lead.run : 0, gap = lead.gap ?? 0.9;
+      const pts = [[sx * (r + 1.6), cy * (r + 1.6)], [ex, ey], [ex + side * run, ey]];
+      ticks.push(el('polyline', { points: pts.map((q) => q.join(',')).join(' '), class: 'tick lead' }, g));
+      tx = ex + side * (run + gap);
+      ty = side ? ey + 0.9 : ey - gap;   // level names sit on the line's height; the top one above it
+      iy = side ? ey : ey - gap - ICON_H / 2;
+    } else {
+      ticks.push(el('line', { x1: sx * (r + 1.6), y1: cy * (r + 1.6), x2: sx * (r + 3.4), y2: cy * (r + 3.4), class: 'tick' }, g));
+      const lr = sizes.selectorLabelR?.[n] ?? r + (n >= 6 ? 8 : 5);   // radius of the stop names, by how many stops
+      tx = sx * lr;
+      ty = cy * lr + (anchor === 'middle' ? -0.2 : 0.9);
+      iy = cy * lr - (anchor === 'middle' ? 0.9 : 0);
+    }
     const icon = def.icons ? def.icons[i] : undefined;
     if (icon !== undefined && !ICONS[icon]) panelProblems.push(`"${def.id}" stop ${i + 1}: no pictogram called "${icon}"; its text is shown instead`);
-    let w;
+    let w, hy;
     if (icon !== undefined && ICONS[icon]) {
-      // a pictogram, placed where the text would be: its box ends at the ring on the side the text would start from
-      const bx = sx * lr - (anchor === 'end' ? ICON_W : anchor === 'start' ? 0 : ICON_W / 2);
-      const by = cy * lr - ICON_H / 2 - (anchor === 'middle' ? 0.9 : 0);
-      const p = el('g', { class: 'stop picto', transform: `translate(${bx.toFixed(3)} ${by.toFixed(3)})` }, g);
+      // a pictogram, placed where the text would be: its box starts where the text would start
+      const bx = tx - (anchor === 'end' ? ICON_W : anchor === 'start' ? 0 : ICON_W / 2);
+      const p = el('g', { class: 'stop picto', transform: `translate(${bx.toFixed(3)} ${(iy - ICON_H / 2).toFixed(3)})` }, g);
       el('title', {}, p, stops[i]);
       el('rect', { width: ICON_W, height: ICON_H, class: 'picto-box' }, p);   // measured by the page tests, never seen
       el('path', { d: ICONS[icon], transform: `translate(0 ${ICON_H / 2}) scale(${ICON_W} ${ICON_H / 2})`, 'vector-effect': 'non-scaling-stroke' }, p);
       labels.push(p);
       w = ICON_W + 1;
+      hy = iy - 2.5;
     } else {
-      const t = el('text', { x: sx * lr, y: cy * lr + (anchor === 'middle' ? -0.2 : 0.9), 'text-anchor': anchor, class: 'stop' }, g, stops[i]);
-      labels.push(t);
+      labels.push(el('text', { x: tx, y: ty, 'text-anchor': anchor, class: 'stop' }, g, stops[i]));
       w = Math.max(5, stops[i].length * 1.9 + 2);
+      hy = ty - 4.1;
     }
     // tapping a stop's label (or pictogram) turns the switch straight to it
-    const hx = sx * lr - (anchor === 'end' ? w - 1 : anchor === 'start' ? 1 : w / 2);
-    const stopHit = el('rect', { x: hx, y: cy * lr - 3.2, width: w, height: 5, class: 'hit', 'data-stop': i }, g);
+    const hx = tx - (anchor === 'end' ? w - 1 : anchor === 'start' ? 1 : w / 2);
+    const stopHit = el('rect', { x: hx, y: hy, width: w, height: 5, class: 'hit', 'data-stop': i }, g);
     stopHit.addEventListener('pointerdown', (e) => { e.preventDefault(); setStop(i); });
   }
   el('circle', { r, class: 'cap' }, g);
   const ptr = el('line', { x1: 0, y1: 0, x2: 0, y2: -r + 0.2, class: 'ptr' }, g);
-  if (def.label) c.labelEl = el('text', { y: r + 4.8, class: 'label' }, g, def.label);
+  if (def.label) c.labelEl = label(g, def, sizes, 'selector', r + 4.8);
   const hit = el('circle', { r: r + 2.2, class: 'hit' }, g);
 
   c.draw = () => {
@@ -314,12 +404,17 @@ function makeEncoder(g, def, sizes, c, send) {
   });
 }
 
+// A soft-touch foot switch: a round plunger standing in a bevelled dress nut,
+// lettered underneath like the other controls.
 function makeButton(g, def, sizes, c, send) {
-  const rect = el('rect', { x: -def.w / 2, y: -def.h / 2, width: def.w, height: def.h, rx: 1.1, class: 'btn' }, g);
-  if (def.label) el('text', { y: 0.9, class: 'btnlabel' }, g, def.label);
-  if (def.caption) el('text', { x: def.w / 2 + 2, y: 1, class: 'caption' }, g, def.caption);
+  const { nut, actuator } = sizes.button;
+  el('circle', { r: nut / 2, class: 'bnut' }, g);
+  el('circle', { r: nut / 2 - 2.2, class: 'bnut-bevel' }, g);   // where the bevel meets the flat top
+  el('circle', { r: actuator / 2, class: 'btn' }, g);
+  if (def.label) c.labelEl = label(g, def, sizes, 'button', nut / 2 + 4.2);
+  const hit = el('circle', { r: nut / 2, class: 'hit press' }, g);
   c.draw = () => g.classList.toggle('lit', c.value > 0);   // the light is the firmware's, not the finger's
-  onDrag(rect, {
+  onDrag(hit, {
     down: () => { g.classList.add('down'); send(def.id, 'set', 1); },
     up: () => { g.classList.remove('down'); send(def.id, 'set', 0); },
   });
@@ -328,17 +423,29 @@ function makeButton(g, def, sizes, c, send) {
 // A two-position lever switch. To the firmware it is a selector with two stops.
 function makeToggle(g, def, sizes, c, send) {
   const [w, h] = sizes.toggle || [6, 11];
+  const nutR = (sizes.toggleNut || 0) / 2;   // the round dress nut on the bushing
+  if (nutR) {
+    el('circle', { r: nutR, class: 'tnut' }, g);
+    el('circle', { r: nutR - 2.2, class: 'bnut-bevel' }, g);
+  }
   el('rect', { x: -w / 2, y: -h / 2, width: w, height: h, rx: w / 2, class: 'tslot' }, g);
   const lever = el('circle', { r: w / 2 - 0.6, class: 'tlever' }, g);
-  const on = el('text', { y: -h / 2 - 1.6, class: 'stop' , 'text-anchor': 'middle' }, g, def.stops[1]);
-  const off = el('text', { y: h / 2 + 3.6, class: 'stop', 'text-anchor': 'middle' }, g, def.stops[0]);
-  if (def.label) c.labelEl = el('text', { y: h / 2 + 8.6, class: 'label' }, g, def.label);
+  const top = Math.max(h / 2, nutR);
+  const on = el('text', { y: -top - 1.9, class: 'stop' , 'text-anchor': 'middle' }, g, def.stops[1]);
+  const off = el('text', { y: top + 3.9, class: 'stop', 'text-anchor': 'middle' }, g, def.stops[0]);
+  // the clock radio's bracket rules: a thin line along each position's name, its ends turned
+  // toward the lever (the width is reckoned from the letters, as the font may still be loading)
+  const onRule = bracket(g, on, 1);
+  const offRule = bracket(g, off, -1);
+  if (def.label) c.labelEl = label(g, def, sizes, 'toggle', top + 8.6);
   const hit = el('rect', { x: -w / 2 - 3, y: -h / 2 - 5, width: w + 6, height: h + 10, class: 'hit' }, g);
 
   c.draw = () => {
     lever.setAttribute('cy', c.value ? -h / 2 + w / 2 : h / 2 - w / 2);   // up is on
     on.classList.toggle('on', c.value > 0);
     off.classList.toggle('on', c.value === 0);
+    onRule.classList.toggle('on', c.value > 0);
+    offRule.classList.toggle('on', c.value === 0);
     g.classList.toggle('lit', c.value > 0);
   };
   const flip = (v) => {
@@ -411,9 +518,17 @@ export function buildPanel(svg, layout, send) {
   svg.replaceChildren();
   el('rect', { x: 0, y: 0, width: W, height: H, rx: 3, class: 'plate' }, svg);
 
+  // each section's title is centred on its top border, which breaks for it
   for (const s of layout.sections || []) {
-    el('rect', { x: s.x, y: s.y, width: s.w, height: s.h, rx: 3, class: 'section' }, svg);
-    el('text', { x: s.x + 5.5, y: s.y + 7.5, class: s.accent === 'soft' ? 'stitle soft' : 'stitle' }, svg, s.title.toUpperCase());
+    const t = el('text', { x: s.x + s.w / 2, y: s.y, class: s.accent === 'soft' ? 'stitle soft' : 'stitle' }, svg, s.title.toUpperCase());
+    const b = t.getBBox(), cap = parseFloat(getComputedStyle(t).fontSize) * capOf(t);
+    // centred on the capitals (the letter spacing after the last letter would push them left)
+    t.setAttribute('y', (s.y + cap / 2).toFixed(3));
+    t.setAttribute('x', (s.x + s.w / 2 + (parseFloat(getComputedStyle(t).letterSpacing) || 0) / 2).toFixed(3));
+    const gap = (b.width || s.title.length * 3) / 2 + 1.8, cx = s.x + s.w / 2, r = 3;
+    const { x, y, w, h } = s;
+    el('path', { class: 'section', d: `M${cx + gap},${y} H${x + w - r} A${r},${r} 0 0 1 ${x + w},${y + r} V${y + h - r} A${r},${r} 0 0 1 ${x + w - r},${y + h}`
+      + ` H${x + r} A${r},${r} 0 0 1 ${x},${y + h - r} V${y + r} A${r},${r} 0 0 1 ${x + r},${y} H${cx - gap}` }, svg);
   }
   for (const t of layout.texts || []) {
     el('text', { x: t.x, y: t.y, 'font-size': t.size, 'text-anchor': t.anchor || 'start', class: `ptext ${t.style || ''}` }, svg, t.text);
@@ -425,5 +540,199 @@ export function buildPanel(svg, layout, send) {
 
   const controls = new Map();
   for (const def of layout.controls) controls.set(def.id, makeControl(svg, def, layout.sizes, send));
+  // every control's name gets the clock's bracket over it, its ends turned up toward the
+  // control (a lever switch's name sits under its OFF, whose own bracket already frames it)
+  for (const c of controls.values())
+    if (c.labelEl && c.type !== 'toggle') c.nameRule = nameBracket(c, layout.sizes.bracket || {});
   return controls;
+}
+
+// ---- the underside ----
+// What sits behind the panel, drawn in place over the front (seen through it, not
+// mirrored): each control's body on the back of the steel, the hole each one needs
+// in the black shield for its nut, the display module, and an LED tile under every
+// lettered label with the holes its LED, parts and wires need through the steel.
+// Anything that collides is drawn red and listed. The sizes come from the layout
+// file's "underside" block.
+
+// A shape is { c: [x, y], r } or { x0, y0, x1, y1 }, in panel millimetres.
+const isCircle = (s) => s.r !== undefined;
+function overlaps(a, b, gap = 0) {
+  if (isCircle(a) && isCircle(b)) return Math.hypot(a.c[0] - b.c[0], a.c[1] - b.c[1]) < a.r + b.r + gap;
+  if (isCircle(b)) [a, b] = [b, a];
+  if (isCircle(a)) {
+    const nx = clamp(a.c[0], b.x0, b.x1), ny = clamp(a.c[1], b.y0, b.y1);
+    return Math.hypot(a.c[0] - nx, a.c[1] - ny) < a.r + gap;
+  }
+  return a.x0 < b.x1 + gap && b.x0 < a.x1 + gap && a.y0 < b.y1 + gap && b.y0 < a.y1 + gap;
+}
+// A body spec ({ d } or { w, h, dx, dy }) placed at a control's centre.
+function place(spec, x, y) {
+  if (spec.d) return { c: [x + (spec.dx || 0), y + (spec.dy || 0)], r: spec.d / 2 };
+  const cx = x + (spec.dx || 0), cy = y + (spec.dy || 0);
+  return { x0: cx - spec.w / 2, y0: cy - spec.h / 2, x1: cx + spec.w / 2, y1: cy + spec.h / 2 };
+}
+function drawShape(parent, s, cls) {
+  return isCircle(s)
+    ? el('circle', { cx: s.c[0], cy: s.c[1], r: s.r, class: cls }, parent)
+    : el('rect', { x: s.x0, y: s.y0, width: s.x1 - s.x0, height: s.y1 - s.y0, class: cls }, parent);
+}
+
+// Draws the underside layer into `svg` (after buildPanel). Returns the list of clashes.
+export function buildUnderside(svg, layout, controls) {
+  const u = layout.underside;
+  svg.querySelector('.underside')?.remove();
+  if (!u) return [];
+  const layer = el('g', { class: 'underside' }, svg);
+  const gap = u.minGap || 0;
+  const bodies = [], holes = [], cuts = [], tiles = [];
+
+  for (const def of layout.controls) {
+    const spec = u.bodies[def.type];
+    if (!spec) continue;
+    const key = def.type === 'knob' && def.size === 'large' ? 'knobLarge' : def.type;
+    const s = u.bodies[key] || spec;
+    // a part with "travelPlus" is as long as the fader's travel plus that much; a control's
+    // "underRot" (90, 180 or 270, clockwise) turns its parts, to point pins and lugs away
+    const rot = ((def.underRot || 0) % 360 + 360) % 360;
+    const turn = (p) => {
+      let { dx = 0, dy = 0, w, h } = p;
+      for (let k = 0; k < rot / 90; k++) { [dx, dy] = [-dy, dx]; if (w !== undefined) [w, h] = [h, w]; }
+      return { ...p, dx, dy, w, h };
+    };
+    const sized = (p) => turn(p.travelPlus !== undefined ? { ...p, h: (def.travel || 0) + p.travelPlus } : p);
+    for (const part of s.parts || []) bodies.push({ id: def.id, shape: place(sized(part), def.x, def.y) });
+    for (const part of s.shield || []) holes.push({ id: def.id, shape: place(sized(part), def.x, def.y) });
+    // extra cut-outs in the steel itself, such as for anti-rotation lugs and keys
+    for (const part of s.steel || []) cuts.push({ id: def.id, shape: place(sized(part), def.x, def.y) });
+  }
+  if (layout.display && u.display) {
+    const d = layout.display, m = u.display;
+    bodies.push({ id: 'display', shape: place(m, d.x + d.w / 2, d.y + d.h / 2) });
+  }
+
+  // where a piece of lettering sits on the panel, in panel millimetres
+  const inv = svg.getScreenCTM()?.inverse();
+  const boxOf = (e) => {
+    const r = e.getBoundingClientRect();
+    const a = new DOMPoint(r.left, r.top).matrixTransform(inv), b = new DOMPoint(r.right, r.bottom).matrixTransform(inv);
+    return { x0: a.x, y0: a.y, x1: b.x, y1: b.y };
+  };
+  const grow = (q, d) => ({ x0: q.x0 - d, y0: q.y0 - d, x1: q.x1 + d, y1: q.y1 + d });
+  const mid = (q) => [(q.x0 + q.x1) / 2, (q.y0 + q.y1) / 2];
+
+  // Each selector has one lighting board in the shield layer instead of a label tile: a
+  // ring round its nut hole, reaching out to a pad under each stop name, with an LED under
+  // every stop name and under the selector's own name, and its wires leaving outside the
+  // switch body. Every lit name sits in its own pocket of white inlay, which must keep a
+  // web of acrylic between it and any nut hole.
+  const sb = u.selectorBoard, boards = [], pockets = [];
+  // selectors and lever switches get a ring board: their position names sit round them
+  const ringed = (c) => c.type === 'selector' || c.type === 'toggle';
+  const inlay = u.inlay || { margin: sb?.pocketMargin ?? 0.6, web: sb?.web ?? 1.5 };
+  const ledAt = ([x, y]) => place({ w: sb.led[0], h: sb.led[1] }, x, y);
+  if (sb && inv) for (const c of controls.values()) {
+    if (!ringed(c)) continue;
+    // a lever switch's ON and OFF are lit with the bracket beside each
+    const rules = [...c.el.querySelectorAll('.bracket:not(.name)')].map(boxOf);
+    const names = [...c.el.querySelectorAll('.stop')].map(boxOf).map((q) => {
+      const cy = (q.y0 + q.y1) / 2;
+      const r = rules.sort((a, b) => Math.abs((a.y0 + a.y1) / 2 - cy) - Math.abs((b.y0 + b.y1) / 2 - cy))[0];
+      return r && Math.abs((r.y0 + r.y1) / 2 - cy) < 3
+        ? { x0: Math.min(q.x0, r.x0), y0: Math.min(q.y0, r.y0), x1: Math.max(q.x1, r.x1), y1: Math.max(q.y1, r.y1) } : q;
+    });
+    const [x, y] = [c.def.x, c.def.y];
+    const rad = (a) => (a * Math.PI) / 180;
+    const section = (layout.sections || []).findIndex((s) => x > s.x && x < s.x + s.w && y > s.y && y < s.y + s.h);
+    boards.push({
+      id: c.id, section,
+      ring: { c: [x, y], r: sb.ring.outer }, inner: sb.ring.inner,
+      pads: names.map((q) => place({ w: sb.pad[0], h: sb.pad[1] }, ...mid(q))),
+      leds: names.map((q) => ledAt(mid(q))),
+      wires: sb.wires.map((a) => place({ w: sb.wire[0], h: sb.wire[1] }, x + sb.wireR * Math.sin(rad(a)), y - sb.wireR * Math.cos(rad(a)))),
+    });
+    for (const q of names) pockets.push({ id: c.id, shape: grow(q, inlay.margin) });
+  }
+  // a control's name and the bracket over it are one lit pocket of white inlay, with a
+  // diffuser under it that carries the light of the LED under the name up to the bracket
+  const named = new Map();
+  if (inv) for (const c of controls.values()) {
+    if (!c.labelEl) continue;
+    const parts = [c.labelEl, ...(c.nameRule ? [c.nameRule] : [])].map(boxOf);
+    const q = { x0: Math.min(...parts.map((r) => r.x0)), y0: Math.min(...parts.map((r) => r.y0)), x1: Math.max(...parts.map((r) => r.x1)), y1: Math.max(...parts.map((r) => r.y1)) };
+    named.set(c.id, q);
+    pockets.push({ id: c.id, shape: grow(q, inlay.margin) });
+  }
+  for (const bd of boards) { const c = controls.get(bd.id); if (c?.labelEl) bd.leds.push(ledAt(mid(boxOf(c.labelEl)))); }
+
+  // one tile under each other lettered label, its LED on the middle of the lettering
+  const t = u.tile;
+  for (const c of controls.values()) {
+    if (!c.labelEl || (sb && ringed(c))) continue;
+    // the LED stays under the name; the diffuser carries its light up to the bracket
+    const b = c.labelEl.getBBox();
+    const m = c.labelEl.parentNode.transform.baseVal.consolidate()?.matrix;
+    const x = (m ? m.e : 0) + b.x + b.width / 2 + (t.dx || 0), y = (m ? m.f : 0) + b.y + b.height / 2 + (t.dy || 0);
+    const at = ([x0, y0, x1, y1]) => ({ x0: x + x0, y0: y + y0, x1: x + x1, y1: y + y1 });
+    tiles.push({ id: c.id, outline: place({ w: t.size[0], h: t.size[1] }, x, y), holes: t.holes.map(at), wires: t.wires.map(at) });
+  }
+
+  const clashes = [], bad = new Set();
+  const flag = (what, ...keys) => { clashes.push(what); keys.forEach((k) => bad.add(k)); };
+  for (let i = 0; i < bodies.length; i++)
+    for (let j = i + 1; j < bodies.length; j++)
+      if (bodies[i].id !== bodies[j].id && overlaps(bodies[i].shape, bodies[j].shape, gap))
+        flag(`${bodies[i].id} body on ${bodies[j].id} body`, bodies[i], bodies[j]);
+  for (const tl of tiles) {
+    // the LED and its parts stop short of the back of the steel, so a body may cover
+    // their holes; the wires have to get out, so their exits must be clear
+    for (const b of bodies)
+      if (tl.wires.some((h) => overlaps(h, b.shape, gap))) flag(`${tl.id} tile's wire exits under ${b.id} body`, tl, b);
+    for (const h of holes)
+      if (overlaps(tl.outline, h.shape)) flag(`${tl.id} tile in ${h.id}'s shield hole`, tl, h);
+    for (const o of tiles)
+      if (o !== tl && o.id > tl.id && overlaps(tl.outline, o.outline)) flag(`${tl.id} tile on ${o.id} tile`, tl, o);
+    for (const k of cuts)
+      if ([...tl.holes, ...tl.wires].some((h) => overlaps(h, k.shape, gap))) flag(`${tl.id} tile's steel holes run into ${k.id}'s lug cut-out`, tl, k);
+  }
+
+  // the selector boards: clear of other controls' nut holes, tiles and boards; their wire exits
+  // clear of every body; their LED holes clear of the lug cut-outs; every lit pocket keeps
+  // its web from the nut holes
+  const outlineOf = (bd) => [bd.ring, ...bd.pads];
+  for (const bd of boards) {
+    for (const h of holes)
+      if (h.id !== bd.id && outlineOf(bd).some((s) => overlaps(s, h.shape))) flag(`${bd.id} board in ${h.id}'s shield hole`, bd, h);
+    for (const tl of tiles)
+      if (outlineOf(bd).some((s) => overlaps(s, tl.outline))) flag(`${bd.id} board on ${tl.id} tile`, bd, tl);
+    // neighbouring selectors in one section may share a board (two rings on one PCB)
+    for (const o of boards)
+      if (o.id > bd.id && o.section !== bd.section && outlineOf(bd).some((s) => outlineOf(o).some((q) => overlaps(s, q)))) flag(`${bd.id} board on ${o.id} board`, bd, o);
+    for (const b of bodies)
+      if (bd.wires.some((w) => overlaps(w, b.shape, gap))) flag(`${bd.id} board's wire exits under ${b.id} body`, bd, b);
+    for (const k of cuts)
+      if ([...bd.leds, ...bd.wires].some((h) => overlaps(h, k.shape, gap))) flag(`${bd.id} board's steel holes run into ${k.id}'s lug cut-out`, bd, k);
+  }
+  for (const pk of pockets)
+    for (const h of holes)
+      if (overlaps(pk.shape, h.shape, inlay.web)) flag(`a lit name of ${pk.id} within ${inlay.web} mm of ${h.id}'s shield hole`, pk, h);
+
+  for (const h of holes) drawShape(layer, h.shape, bad.has(h) ? 'uhole bad' : 'uhole');
+  for (const b of bodies) drawShape(layer, b.shape, bad.has(b) ? 'ubody bad' : 'ubody');
+  for (const k of cuts) drawShape(layer, k.shape, bad.has(k) ? 'ucut bad' : 'ucut');
+  for (const bd of boards) {
+    const cls = bad.has(bd) ? 'utile bad' : 'utile';
+    const [cx, cy] = bd.ring.c, R = bd.ring.r, r = bd.inner;
+    el('path', { d: `M${cx - R},${cy} a${R},${R} 0 1,0 ${2 * R},0 a${R},${R} 0 1,0 ${-2 * R},0 Z M${cx - r},${cy} a${r},${r} 0 1,0 ${2 * r},0 a${r},${r} 0 1,0 ${-2 * r},0 Z`, 'fill-rule': 'evenodd', class: cls }, layer);
+    for (const pd of bd.pads) drawShape(layer, pd, cls);
+    for (const h of bd.leds) drawShape(layer, h, 'usteel');
+    for (const h of bd.wires) drawShape(layer, h, 'uwire');
+  }
+  for (const pk of pockets) drawShape(layer, pk.shape, bad.has(pk) ? 'upocket bad' : 'upocket');
+  for (const tl of tiles) {
+    drawShape(layer, tl.outline, bad.has(tl) ? 'utile bad' : 'utile');
+    for (const h of tl.holes) drawShape(layer, h, 'usteel');
+    for (const h of tl.wires) drawShape(layer, h, 'uwire');
+  }
+  return clashes;
 }

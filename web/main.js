@@ -4,7 +4,7 @@
 // and MIDI bytes to the firmware, shows the firmware's display buffer and
 // plays its audio. There is no synthesis, parameter or menu logic here.
 
-import { buildPanel, makeControl, setKnobMode, panelProblems } from './panel.js';
+import { buildPanel, buildUnderside, makeControl, setKnobMode, panelProblems } from './panel.js';
 
 const LS_STATE = 'synth.state.v1';     // the firmware's saved state, as it would sit in flash
 const LS_PATCHES = 'synth.patches.v1'; // the patch slots, likewise
@@ -202,8 +202,13 @@ function checkLayoutAgainstFirmware() {
 
 async function loadPanel() {
   layout = await (await fetch('layouts/a3.json')).json();
+  // the lettering is measured as the panel is built (the underside places a tile under each
+  // name), so the panel's font must be in before it is
+  try { await Promise.all(['700', '500'].map((w) => document.fonts.load(`${w} 3px "Orbitron"`))); } catch { /* fall back to the system font */ }
   controls = buildPanel($('panel'), layout, send);
   problems.push(...panelProblems);
+  // what sits behind the panel, and anything there that collides
+  window.__synth.underside = buildUnderside($('panel'), layout, controls);
 
   // the display sits where the layout file says, at its true size
   const { width: W, height: H } = layout.panel, d = layout.display, lcd = $('lcd');
@@ -296,6 +301,12 @@ function setupView() {
     applyView();
   });
   $('calibrate').addEventListener('click', () => openCalibration(false));
+  $('under-toggle').addEventListener('click', () => {
+    const on = !$('panel').classList.contains('show-under');
+    $('panel').classList.toggle('show-under', on);
+    $('panelwrap').classList.toggle('show-under', on);
+    $('under-toggle').setAttribute('aria-pressed', String(on));
+  });
 
   const slider = $('cal-slider'), card = $('cal-card');
   const show = () => {

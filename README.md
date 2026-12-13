@@ -60,6 +60,17 @@ or the audio engine on a plain file.
 
 Teensy compile check: `pip install platformio && pio run -d targets/teensy`.
 
+**On the Windows PC** everything lives on E:, and the commands run from Git Bash:
+
+- **LLVM:** `E:\Program Files\LLVM`, which provides `clang++` and `wasm-ld`.
+- **Node 22:** `E:\Program Files\nodejs`.
+- **GNU make 4.4.1:** `E:\Jon\tools\make`, from ezwinports.
+- **Playwright's Chromium:** `E:\Jon\tools\ms-playwright`. The user variable `PLAYWRIGHT_BROWSERS_PATH` points there.
+- **npm cache:** `E:\Jon\tools\npm-cache`.
+
+LLVM and make are on the user PATH. `make site` and `make page-test` work.
+`make test` and `make sanitize` also need `g++`, which isn't installed there yet.
+
 ## Using the page
 
 - Knobs, selectors and encoders: press and circle the pointer round the control and it
@@ -138,9 +149,36 @@ scope and a visual for each control as it moves.
 
 The layout keeps knob, selector and encoder centres at least 22 mm apart and fader
 centres at least 17 mm apart, and the page tests fail if any label overlaps another
-label, a control, or its section's outline. The sections sit on a grid: two rows of
-equal height on five shared columns, with the same gap between every pair of
-neighbours. The panel is 530 x 152 mm.
+label, a control, or its section's outline. The sections sit on a grid: two rows on
+five shared columns, with the same gap between every pair of neighbours. The panel is
+676 x 215 mm, with a clear band about 14 mm deep under the title kept for a decorative
+flourish. The top row holds the knob sections and is 78 mm tall; the bottom row
+holds the three fader sections, Control panel and Arp, and is 99 mm tall, to fit 60 mm
+faders with their caps. Each section's title is centred on its top border, which breaks
+for it.
+
+The panel is drawn at the real parts' sizes: 15 mm knobs, the 32 mm Cutoff knob, and the
+foot-switch buttons in their 19.6 mm dress nuts. Selector stops sit at the switch's real
+30 degree step, each named at the end of a two-step leader line (out along its angle,
+then level); one `sizes.selectorLeader` (elbow and run) serves every selector. The
+lettering is set in Orbitron (see THIRD_PARTY.md), after a 70s hi-fi badge: control
+names in bold capitals under every control, each with a bracket rule over it, its
+ends turned up toward the control; stop names lighter, smaller and widely spaced; and
+bracket rules beside the lever switches' positions. Each selector has one ring-shaped
+lighting board (`underside.selectorBoard`) with an LED under every stop name and its own name. The page tests also keep breathing room:
+lettering of neighbouring controls at least 2.5 mm apart, and controls and lettering
+clear of their section's sides, and everything at least 5 mm from its section's top and
+bottom borders (the layout's `rules`). Everything drawn on the face is meant to be
+raster-engraved through the black back of the TroLase Reverse face on a Trotec Speedy 300
+(726 x 432 mm bed, so the 676 x 215 mm panel fits in one piece), so the tests also hold
+every drawn line to at least 0.25 mm; the lettering's strokes measure 0.25 mm and up
+(`rules._engrave` in the layout has the figures). The **Underside** button shows what sits
+behind it: each part's body on the back of the steel, the holes the black shield needs
+for nuts and lugs, the lug cut-outs in the steel, the display board, and the LED tile
+under every lettered label with its holes through the steel. The sizes are in the
+layout file's `underside` block, with their sources. The page tests fail if two bodies
+collide, a tile cuts into a nut hole, or a tile's wire exits sit under a body. This is
+why labels sit further from their controls than printed lettering would need to.
 
 **The display.** Every control has a picture that follows it: turn a control and its
 picture changes, or says in words why there is nothing to show (a delay with its mix
