@@ -10,5 +10,6 @@ To check a variant and get its pictures:
 
     sh tests/page/variant.sh experiments/compact/<name>.json
 
-The results go to `build/variants/<name>/`: `checks.txt` (the 172 page checks run
+Add `--quick` for the layout checks alone (spacing, grid, lettering, breathing room,
+engraved lines, underside) in a couple of seconds, for iterating. The results go to `build/variants/<name>/`: `checks.txt` (the 172 page checks run
 against the variant), `face.png` and `underside.png`.

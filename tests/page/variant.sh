@@ -1,7 +1,8 @@
 #!/bin/sh
 # Run the page checks and take review screenshots for one variant layout of the synth.
 #
-#   sh tests/page/variant.sh experiments/compact/c1.json
+#   sh tests/page/variant.sh experiments/compact/c1.json           full run and pictures
+#   sh tests/page/variant.sh experiments/compact/c1.json --quick   layout checks only (seconds)
 #
 # The page always draws layouts/a3.json, so each variant gets a site of its own under
 # build/variants/<name>/site with the variant copied in as a3.json. Results:
@@ -20,6 +21,7 @@ cp "$src" "$site/layouts/a3.json"
 cp "$wasm" "$site/"
 printf '{"build":"%s","date":"%s"}\n' "$name" "$(date -u +%Y-%m-%d)" > "$site/build.json"
 export PLAYWRIGHT_BROWSERS_PATH="${PLAYWRIGHT_BROWSERS_PATH:-E:/Jon/tools/ms-playwright}"
+if [ "$2" = "--quick" ]; then node "$root/tests/page/quick.mjs" "$site"; exit 0; fi
 node "$root/tests/page/run.mjs" "$site" "$out/shots" > "$out/checks.txt" 2>&1 || true
 grep -E "FAIL|page checks" "$out/checks.txt" || true
 node "$root/tests/page/shoot.mjs" "$site" "$out"
