@@ -20,6 +20,10 @@ drawn by the page or used by the hardware files; `layouts/a3.json` is still the 
 - `cc-restack.json` (C, notes in `cc-restack.md`): A3's two rows and height, selectors
   stacked in pairs. **544 x 230 mm**, 132 mm narrower. 172 checks, 0 failed. Only
   `sectionPaddingEnds` changes (5 to 4); the generic board and the hub are untouched.
+- `hb-reflow.json` (notes in `hb-reflow.md`): the clock hub on layout B's rows, **115 x
+  302.6 mm**. Tempo in the second knob row, Clock in the fader row, and the badges in the
+  spare first row. The hub page's checks: 0 problems. Also `hb-reflow-span.json`, with
+  Tempo over both knob rows and smaller badges.
 
 The three designs were made by separate agents, each with one strategy, on 2026-12-14.
 
@@ -30,3 +34,7 @@ To check a variant and get its pictures:
 Add `--quick` for the layout checks alone (spacing, grid, lettering, breathing room,
 engraved lines, underside) in a couple of seconds, for iterating. The results go to `build/variants/<name>/`: `checks.txt` (the 172 page checks run
 against the variant), `face.png` and `underside.png`.
+
+For a hub layout, `sh tests/page/hubvariant.sh <hub-layout.json> [synth-layout.json]` runs the
+hub page's own checks and takes `face.png`, `underside.png` and `pair.png` (the hub beside
+the synth at one scale) into `build/hub-variants/<name>/`.
