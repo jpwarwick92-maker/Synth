@@ -28,3 +28,6 @@ fp-lib-table    text
 *.pdf   binary
 *.zip   binary
 *.wav   binary
+
+# Shell scripts run under sh, which chokes on CRLF: keep them LF everywhere.
+*.sh    text eol=lf
