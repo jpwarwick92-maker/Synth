@@ -3,18 +3,23 @@
 An experiment of 2026-12-14, not the design. Strategy B changes the panel's structure to win
 width: three rows of sections instead of two. The rules and the parts are layout A3's.
 
+**Revised the same day (the variant Jonathan picked):** the lever switches stand level with
+the knobs, so each knob row is 2.8 mm taller and the panel is 433 x 302.6; and four knobs
+moved onto the panel from encoder pages. See "Revision" below. The candidates further down
+were measured on the 297 mm version.
+
 ## Result
 
 | | Layout A3 | `cb-reflow.json` | Change |
 |---|---|---|---|
 | Width | 676 mm | **433 mm** | -243 mm (-36%) |
-| Height | 230 mm | **297 mm** | +67 mm (+29%) |
-| Area | 155 480 mm² | **128 601 mm²** | -17% |
+| Height | 230 mm | **302.6 mm** | +72.6 mm (+32%) |
+| Area | 155 480 mm² | **131 026 mm²** | -16% |
 
 ```
-y  24 | LFO (150)            | Voice (121)      | Arp (134)           |   knob row, 78 tall
-y 106 | Osc 1 (150)          | Osc 2 (121)      | Filter (134)        |   knob row, 78 tall
-y 188 | Mixer 89 | Filter env 89 | Amp env 89   | Control panel (134) |   fader row, 99 tall
+y  24.0 | LFO (150)            | Voice (121)      | Arp (134)           |   knob row, 80.8 tall
+y 108.8 | Osc 1 (150)          | Osc 2 (121)      | Filter (134)        |   knob row, 80.8 tall
+y 193.6 | Mixer 89 | Filter env 89 | Amp env 89   | Control panel (134) |   fader row, 99 tall
 ```
 
 - Margins 10 mm and one 4 mm gap, across and down, as A3.
@@ -23,7 +28,42 @@ y 188 | Mixer 89 | Filter env 89 | Amp env 89   | Control panel (134) |   fader 
   edges of the right-hand column (x 289 and 423) run through all three rows; the edges at
   x 160/164 belong to the knob rows only, and those at 99/103 and 192/196 to the fader row.
 - The oscillators, the filter, the faders and the display are in the two rows nearest the
-  player. Cutoff is 157 mm from the front edge, as on A3.
+  player. Cutoff is 158 mm from the front edge (157 on A3).
+
+## Revision: levers level with the knobs, four more knobs
+
+**Levers.** On the 297 mm version the two lever switches stood 4.3 mm lower than the knobs
+of their line (Voice Type at y 44.7 against 40.4; Osc Sync at 126.7 against 122.4). Now
+they are level:
+
+- Each knob row is 80.8 mm tall instead of 78, so the panel is 302.6 mm tall. Rows: 24,
+  108.8 and 193.6.
+- Top knob row: every control moves down 2.8, except Voice Type, which moves up 1.5 to
+  y 43.2, level with the knobs.
+- Second knob row: every control moves down 5.6, except Osc Sync, which goes to y 128.0,
+  level with the knobs, and Cutoff (large), which moves 4.2 to stay centred (y 144.4).
+- The fader row, the display and the REAR note move down 5.6.
+- Tried on a copy first. Moving the knobs down to the levers fails, even by 1 mm, because the
+  selector boards meet the upper tiles. Moving the levers up fails past 1.5 to 2 mm, because
+  ENSEMBLE and ON come within 5 mm of the border. So the levers move up 1.5 and the rows
+  grow 2.8.
+
+**Four knobs moved from encoder pages**, each a knob of Rate's type and size:
+
+| id | Name | Section | Where (x, y) |
+|---|---|---|---|
+| `lfo_fade` | Fade | LFO | 134.5, 43.2, above Sync |
+| `sub_detune` | Sub tune | Osc 1 | 137.8, 128.0, above Sub pitch |
+| `osc2_macro` | Macro | Osc 2 | 214.4, 128.0, between Engine and Detune |
+| `vel_cutoff` | Vel amt | Filter | 402.5, 128.0, above Type |
+
+That fills four of the gaps on the upper lines of the knob rows. Two more knobs may follow,
+in the top-line gaps of the LFO and Osc 1.
+
+**Firmware.** The firmware still treats these four as soft parameters (encoder pages). The
+full run's check "every layout control exists in the firmware and the reverse" therefore
+fails for them until the firmware moves them to the panel. The firmware was not changed for
+this experiment.
 
 ## What moved
 
@@ -40,7 +80,8 @@ y 188 | Mixer 89 | Filter env 89 | Amp env 89   | Control panel (134) |   fader 
 - **Badge band** is 24 mm deep instead of 39. The Dreamweaver script is scaled to 53%
   (95.3 x 16 mm; the hub's Dreamcaster script is 92 x 17.3). SONAMBULISM keeps its true size,
   60.79 x 6.81, on the script's baseline at the right.
-- All 56 controls keep their ids, types, names and stops. Nothing in `underside` changed, and
+- A3's 56 controls keep their ids, types, names and stops (four knobs were added later, see
+  above). Nothing in `underside` changed, and
   `sizes.selectorLeader`, `selectorStep` and `ledIn` are A3's, so **the generic selector
   board is untouched**.
 
@@ -87,28 +128,48 @@ That version passed the quick check too.
    panel to the window's height as well as its width (`web/style.css`, `#panel`), and the
    tests' two viewports (lines 171 and 936) should be tall enough for the panel.
    Neither was changed here.
-3. **The hub's height and rows.** The hub must match: 115 x 297 instead of 115 x 230, with
-   rows at y 24-102, 106-184 and 188-287. Its Clock section fits the fader row as it is
-   (the display at y 198 beside the synth's, the selectors on the synth's button line,
-   y 260). Its Tempo section fits one knob row. The other knob row is spare: the hub's two
-   stacked badges could take it, or Tempo could become one section 160 mm tall. Either way
-   the hub's face, shield, steel and enclosure grow 67 mm, and `FaceHeight` in its Fusion
+3. **The hub's height and rows.** The hub must match: 115 x 302.6 instead of 115 x 230, with
+   rows at y 24-104.8, 108.8-189.6 and 193.6-292.6. Its Clock section fits the fader row as it is
+   (the display at y 203.6 beside the synth's, the selectors on the synth's button line,
+   y 265.6). Its Tempo section fits one knob row. The other knob row is spare: the hub's two
+   stacked badges could take it, or Tempo could become one section 165.6 mm tall. Either way
+   the hub's face, shield, steel and enclosure grow 72.6 mm, and `FaceHeight` in its Fusion
    model changes. This is the largest cost of strategy B.
 4. **The generic selector board**: no change.
 5. **The badges**: the script at 53%, a new cut of the mirror acrylic piece at about the
    hub's size. The band could go back to 39 mm with the script at full size for 15 mm more
-   height (433 x 312).
+   height (433 x 317.6).
 6. **Code and tests**: none changed. `web/`, `tests/` and `layouts/` are as they were.
-7. **Enclosure**: 243 mm narrower and 67 mm deeper. The rear panel is 433 mm wide for the
+7. **Enclosure**: 243 mm narrower and 72.6 mm deeper. The rear panel is 433 mm wide for the
    same sockets. The face is close to an A3 sheet (420 x 297) and well inside the Trotec's
    726 x 432 bed.
 8. **Where Sub pitch and Velocity live.** Putting Velocity back with the Amp envelope costs
    21 mm of width; putting Sub pitch back in the Mixer costs 38 mm.
-9. **Row order.** LFO, Voice and Arp are the far row. Hold and Chord are then 257 mm from
+9. **Row order.** LFO, Voice and Arp are the far row. Hold and Chord are then 260 mm from
    the front edge (37 and 81 mm on A3). Swapping the two knob rows brings the Arp nearer but
-   puts Cutoff 239 mm away instead of 157.
+   puts Cutoff about 243 mm away instead of 158.
+10. **Firmware**: the four knobs moved from encoder pages are still soft parameters in the
+   firmware, so the firmware check fails for them until they move to the panel (see
+   "Revision").
 
 ## Checks
+
+For the revised file (433 x 302.6, levers level, four more knobs):
+
+- Quick check (`variant.sh ... --quick`): all clear except the grid check, and 0 underside
+  clashes.
+- Full run as the harness stands (1500 x 900 px): **172 page checks, 40 failed**: 35 are the
+  checks the short window cannot reach (accommodation 2), and the other 5 are those below.
+- Full run with the test viewports 1400 px tall: **172 page checks, 5 failed**, all expected:
+  - the grid check (accommodation 1);
+  - "every layout control exists in the firmware and the reverse": the four new knobs are
+    unknown to the firmware (accommodation 10);
+  - "after Manual every label light is plain": the firmware doesn't drive those four knobs'
+    lights, and the test counts 43 labelled controls;
+  - "17 knobs" (now 21) and "state is stored for the next visit" (the test expects 44 stored
+    controls, now 48). Both counts are hard-coded in `run.mjs` and move with the firmware.
+
+For the 297 mm version, before the revision:
 
 - Quick check (`variant.sh ... --quick`): all clear except the grid check. Spacing, lettering
   overlaps, breathing room, engraved lines and the underside are clean, and stay clean at
@@ -126,13 +187,13 @@ That version passed the quick check too.
     reload, two-finger touch). None is a fault of the layout.
 - Full run with the test viewports 1400 px tall: **172 page checks, 1 failed** (the grid
   check). Baseline under the same change: 172 page checks, 0 failed.
-- No page errors, and "every layout control exists in the firmware and the reverse" passes.
+- No page errors, and "every layout control exists in the firmware and the reverse" passed.
 
 ## Risks to check on a physical mock-up
 
 - **Fader pitch 21 mm**: caps 9 mm apart. Try moving one fader without nudging its
   neighbour, and two neighbours at once with two fingers.
-- **Reach and sight over 297 mm**: the far row's knobs are 215 to 257 mm from the front
+- **Reach and sight over 302.6 mm**: the far row's knobs are 219 to 260 mm from the front
   edge. Check that a hand on the oscillator row does not hide the lit names above it, at
   the enclosure's real tilt.
 - **Hold and Chord in the far corner**: foot switches take a firm press, at arm's length.
