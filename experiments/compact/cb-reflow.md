@@ -55,7 +55,7 @@ they are level:
 |---|---|---|---|
 | `lfo_fade` | Fade | LFO | 134.5, 43.2, above Sync |
 | `sub_detune` | Sub tune | Osc 1 | 137.8, 128.0, above Sub pitch |
-| `osc2_macro` | Macro | Osc 2 | 214.4, 128.0, between Engine and Detune |
+| `osc2_macro` | Macro | Osc 2 | 221, 128.0, between Engine and Detune (214.4 at first; see below) |
 | `vel_cutoff` | Vel amt | Filter | 402.5, 128.0, above Type |
 
 **Vibrato, a new knob in the LFO.** `lfo_vibrato` "Vibrato", a knob of the same type, is a
@@ -71,6 +71,24 @@ way: Engine stays at x 37.8 and Sub tune at 137.8; Macro moves from 87.8 to 71.1
 goes in at 104.47, all at y 128.0 (Engine's button at 127.3, as before), 33.33 mm apart.
 
 That fills the last gap on the upper lines of the knob rows.
+
+**The centre column on four shared columns.** Voice and Osc 2 now share four upright
+lines, so each control sits over the one below it. Only x changed:
+
+| Column | x | Voice | Osc 2 |
+|---|---|---|---|
+| 1 | 191 | Glide, Mode | Engine, Wave |
+| 2 | 221 | Drift, Spread | Macro |
+| 3 | 245.35 | Velocity | Detune |
+| 4 | 269.7 | Type (lever), Chorus | Sync (lever), X-Mod |
+
+- Osc 2's Octave stays at 238.1, so Detune no longer sits over it (Jonathan accepted that).
+- The gaps are 30, 24.35 and 24.35. Fully even (26.23) fails: Mode's selector board lands
+  on Spread's pot body. It still fails with Spread's `underRot` at 90, 180 or 270, and with
+  a first gap of 29. 30 is the smallest that passes.
+- Before: Glide and Mode were at 191, Engine and Wave at 190.7, Drift and Spread at 223.5,
+  Macro at 214.4, Velocity at 246.5, Detune at 238.1, Type and Chorus at 269.5, Sync and
+  X-Mod at 269.9.
 
 **Firmware.** The firmware still treats the four moved knobs as soft parameters (encoder
 pages), and has no Vibrato or Fold parameter at all yet. The full run's check "every layout
@@ -111,10 +129,13 @@ Nothing else: `knobSpacingMin` 22, `faderSpacingMin` 17, `letteringGapMin` 2.5, 
 paddings 5 / 3 / 5, `engraveMinLine` 0.25 and `underside.minGap` 1 are A3's and are all met.
 The tightest spacings:
 
-- Knobs: 23 mm between Spread, Velocity and Chorus (the rule is 22; A3's closest pair of knobs is 28).
-- Selectors: 47.4 mm from Wave to Octave (47.2 on A3; 0.2 added as spare for the width of
-  "-2"), 49.5 and 50 in the LFO as on A3, 50 in Osc 1.
-- A selector and the pot beside it: 31.8 mm (Octave to X-Mod), as on A3, set by the
+- Knobs: 24.35 mm between Spread, Velocity and Chorus, and between Macro, Detune and the Sync
+  lever in Osc 2 (the rule is 22; A3's closest pair of knobs is 28). 23 before the centre column was
+  re-lined.
+- Selectors: 47.1 mm from Osc 2's Wave to Octave (47.2 on A3; 47.4 before the centre column
+  was re-lined, which kept 0.2 spare for the width of "-2"), 49.5 and 50 in the LFO as on
+  A3, 50 in Osc 1.
+- A selector and the pot beside it: 31.6 mm (Octave to X-Mod; 31.8 on A3), set by the
   lighting board.
 - Encoders: 24 mm, and 1.25 mm between the display board and an encoder's body, as on A3.
 
@@ -167,10 +188,12 @@ That version passed the quick check too.
 
 ## Checks
 
-For the revised file (433 x 302.6, levers level, six more knobs):
+For the revised file (433 x 302.6, levers level, six more knobs, centre column re-lined):
 
 - Quick check (`variant.sh ... --quick`): all clear except the grid check, and 0 underside
-  clashes.
+  clashes. The same at windows 1000, 1280, 1920 and 2560 px wide, which matters because Osc
+  2's Wave and Octave are now 47.1 mm apart (the A3 baseline itself reports "-2" too close
+  to DRAW at 1000 px).
 - Full run as the harness stands (1500 x 900 px): **172 page checks, 40 failed**: 35 are the
   checks the short window cannot reach (accommodation 2), and the other 5 are those below.
 - Full run with the test viewports 1400 px tall: **172 page checks, 5 failed**, all expected:
@@ -212,7 +235,7 @@ For the 297 mm version, before the revision:
 - **Hold and Chord in the far corner**: foot switches take a firm press, at arm's length.
 - **Sub pitch away from the Sub fader, Velocity away from the Amp envelope**: check that
   they are found without thinking.
-- **Voice's lower line**: three knobs 23 mm apart, the last under the Type lever.
+- **Voice's lower line**: three knobs 24.35 mm apart, the last under the Type lever.
 - **Names close to the next row's title**: a lower name ends 5.3 mm above its section's
   border and the next section's title sits 4 mm below that. With every name lit this could
   look crowded.

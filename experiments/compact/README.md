@@ -11,8 +11,8 @@ drawn by the page or used by the hardware files; `layouts/a3.json` is still the 
   hub too.
 - `cb-reflow.json` (B, notes in `cb-reflow.md`): three rows instead of two. **433 x 302.6
   mm**, 243 mm narrower and 72.6 mm deeper. The variant picked: revised with the lever
-  switches level with the knobs, four knobs moved from encoder pages, and two new knobs
-  (Vibrato, Fold). With the tests'
+  switches level with the knobs, four knobs moved from encoder pages, two new knobs
+  (Vibrato, Fold), and Voice and Osc 2 on four shared columns. With the tests'
   window tall enough for the panel it fails only the grid check (which hard-codes two rows)
   and four checks that the firmware and the control counts settle. Also
   `cb-reflow-enc.json` (425 x 297, encoders in a square, not revised) and `cb-reflow-4rows.json`
