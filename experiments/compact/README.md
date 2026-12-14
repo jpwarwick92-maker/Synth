@@ -9,10 +9,10 @@ drawn by the page or used by the hardware files; `layouts/a3.json` is still the 
   with every number tightened. **496 x 230 mm**, 180 mm narrower. 172 checks, 0 failed.
   Needs a shorter selector leader (14/1.5), so the generic selector board changes for the
   hub too.
-- `cb-reflow.json` (B, notes in `cb-reflow.md`): three rows instead of two. **433 x 302.6
-  mm**, 243 mm narrower and 72.6 mm deeper. The variant picked: revised with the lever
-  switches level with the knobs, four knobs moved from encoder pages, two new knobs
-  (Vibrato, Fold), and Voice and Osc 2 on four shared columns. With the tests'
+- `cb-reflow.json` (B, notes in `cb-reflow.md`): three rows instead of two. **444.31 x 302.6
+  mm**, 231.7 mm narrower and 72.6 mm deeper. The variant picked: revised with the lever
+  switches level with the knobs, five knobs moved from encoder pages, two new knobs
+  (Vibrato, Fold), and Voice and Osc 2 widened onto four shared columns 30 mm apart. With the tests'
   window tall enough for the panel it fails only the grid check (which hard-codes two rows)
   and four checks that the firmware and the control counts settle. Also
   `cb-reflow-enc.json` (425 x 297, encoders in a square, not revised) and `cb-reflow-4rows.json`
