@@ -1,0 +1,171 @@
+{
+  "name": "A3 compact C",
+  "description": "EXPERIMENT, not the design: compact variant C of layout A3 (re-stacked sections), 544 x 230 mm against A3's 676. The same parts, panel stack, row heights, generic selector board and controls as A3; the sections are rearranged inside. In the knob row the selectors are stacked in pairs (Octave over Wave in each oscillator, Sync over Target in the LFO) instead of standing side by side, with Sub pitch moved up from the Mixer into Osc 1 and Velocity from the Amp envelope into Voice, so the three fader sections hold four faders each. The Arp stacks its two selectors too. The only rule changed is sectionPaddingEnds, 5 to 4. See cc-restack.md. 17 knobs, 12 rotary selectors, 2 lever switches, 12 faders, 4 push-encoders, 9 buttons, 2.4 inch display.",
+  "units": "mm",
+  "panel": { "width": 544, "height": 230 },
+
+  "rules": {
+    "knobSpacingMin": 22,
+    "faderSpacingMin": 17,
+    "letteringGapMin": 2.5,
+    "sectionPaddingBody": 5,
+    "sectionPaddingText": 3,
+    "sectionPaddingEnds": 4,
+    "engraveMinLine": 0.25,
+    "_compact": "Experiment C (2026-12-14): sectionPaddingEnds is 4, not A3's 5. Two selectors stacked in the 78 mm knob row need 68.2 to 68.7 mm of its height (an odd one over an even one: 18.2 up to the top stop, 34.35 between centres so their lighting boards keep minGap, 15.7 to 15.9 down to the foot of the name), and 5 mm at each end leaves 68. Nothing else in rules or sizes differs from A3.",
+    "_engrave": "Cut on a Trotec Speedy 300 (CO2, 726 x 432 mm bed): every legend, bracket, leader, pictogram, border and title is raster-engraved through the black back of the TroLase Reverse face (Trotec suggests 500-600 dpi; 0.25 mm is five raster lines at 500 dpi, and Trotec's TroLase notes cover 4 pt type, about half our smallest stroke). The drawn lines are held to engraveMinLine by the page tests. The lettering, in Orbitron, measures: names (700, 2.7 mm) stroke 0.35, gap inside an E 0.44; stop names (500, 2.3 mm) 0.25 and 0.46; section titles (700, 3.6 mm) 0.47 and 0.59; notes (500, 2.6 mm) 0.28 and 0.52.",
+    "_room": "Breathing room: lettering of different controls at least letteringGapMin apart; knobs, nuts and caps at least sectionPaddingBody, and lettering at least sectionPaddingText, in from their section's left and right sides; lettering and bodies at least sectionPaddingEnds below the top border (whose title breaks it) and above the bottom one.",
+    "grid": "The sections sit in two rows on five shared columns, with the same gap between every pair of neighbours: each upright edge in one row lines up with an edge in the other. Every section in a row is the same height; the fader row is taller than the knob row.",
+    "note": "Centre-to-centre distances the layout keeps. Every selector stop has its own tick and label, and no label overlaps another control or label."
+  },
+
+  "sizes": {
+    "knob": 15,
+    "knobLarge": 32,
+    "selector": 15,
+    "selectorStep": 30,
+    "encoder": 20,
+    "faderCap": [12, 20],
+    "faderSlot": 1.8,
+    "toggle": [6, 11],
+    "toggleNut": 19.4,
+    "button": { "nut": 19.6, "actuator": 8.5 },
+    "labelY": { "knob": 15.2, "knobLarge": 21.9, "selector": 15.2, "button": 17.9, "toggle": 19.8, "fader": 46.1 },
+    "selectorLeader": { "elbow": 15, "run": 3.5 },
+    "bracket": { "width": 19, "over": 0.8, "turn": 0.83, "_note": "the bracket over every control name: one width for all (a name wider than it gets a bracket overhanging it by over), set halfway between the control and the name. 19 mm since 2026-12-13 (was 20), so the Mixer faders can close to a 21.75 pitch and the Sub fader clears the Sub pitch lighting board" }
+  },
+
+  "underside": {
+    "note": "What sits behind the panel, in mm, centred on each control unless dx/dy say otherwise. Since 2026-12-13 the LED tiles and lighting boards sit behind the 1.2 mm steel, as on the clock hub (layout H3). parts: bodies on the back of the steel. back: anything else right behind the steel (a button's packing nut). shield: holes the 3 mm black shield needs for nuts, screw heads and slots. steel: extra cut-outs through the steel for anti-rotation lugs (the pot tab, the selector pin), which every light window keeps clear of. tile: one LED tile per lettered label, taped to the back of the steel with its LED on the label, shining through a round window in the steel; it shares the space there with the bodies, nuts and boards. minGap: the least space wanted between two things behind the steel.",
+    "minGap": 1,
+    "_rot": "a control may set underRot (90, 180, 270, clockwise) to turn its parts behind the panel. No control in this variant needs it: the lever switches sit 2.35 mm higher than on A3, so the pots under Sync and Type keep their pins pointing up.",
+    "bodies": {
+      "knob": { "src": "Bourns PDB181 (K pins point along the panel; drawn pointing up, away from the label). The anti-rotation tab stands just over 2 mm from the mounting face (measured 2026-12-12), so it reaches about 0.7 mm into the shield: hence the shield notch as well as the steel slot.", "parts": [{ "d": 17 }, { "w": 11, "h": 12.5, "dy": -6.25 }, { "w": 11, "h": 4, "dy": -14.5 }], "shield": [{ "d": 14 }, { "w": 2.4, "h": 3.8, "dx": -7.8 }], "steel": [{ "w": 1.6, "h": 3.2, "dx": -7.8 }] },
+      "selector": { "src": "Alpha SR2612F, lug 9.5 from centre standing ~2 mm proud, drawn at 9 o'clock. Its hex nut measured 12.5 across the flats and 13.5 across the corners (2026-12-12), so the shield hole is 14.5, hidden under the 15 mm knob; any washer must fit inside it too", "parts": [{ "d": 26 }], "shield": [{ "d": 14.5 }, { "d": 4, "dx": -9.5 }], "steel": [{ "d": 3.4, "dx": -9.5 }] },
+      "encoder": { "src": "Bourns PEC11H with its legs and pin rows", "parts": [{ "w": 13.6, "h": 12 }, { "w": 6, "h": 16.5, "dy": 0.25 }], "shield": [{ "d": 14 }] },
+      "button": { "src": "Love My Switches soft-touch foot switch: 22.5 x 13.5 body, shaft 10.4 from the plain end, lugs 8 past the other; drawn with the lugs up", "parts": [{ "w": 13.5, "h": 22.5, "dy": -0.85 }, { "w": 7.5, "h": 8, "dy": -16.1 }], "shield": [{ "d": 18 }], "back": [{ "d": 18, "_note": "the packing nut right behind the steel, which tiles and boards keep clear of" }] },
+      "toggle": { "src": "E-Switch 100 series, B13 bushing (datasheet p.6): 15/32-32NS thread, 11.38 long on a 12.24 base, keyed panel hole 11.91 with a 1.65 x 0.79 key; 12.7 x 6.86 body. Mounted through the whole stack: the body's base bears on the back of the steel and the dress nut on the face clamps everything, so no nut sits in the shield and its hole only clears the thread. (A 9/16 in. hex nut, 16.5 across the corners, on the steel instead would need a 17.5 hole.)", "parts": [{ "d": 12.3 }, { "w": 6.9, "h": 12.7 }], "shield": [{ "d": 12.5 }] },
+      "fader": { "src": "Bourns PTA6043, 75 x 9 (9.4 over the tab legs), M2 screws 71 apart", "parts": [{ "w": 9.4, "h": 75 }], "shield": [{ "w": 6, "travelPlus": 16 }, { "d": 4, "dy": -35.5 }, { "d": 4, "dy": 35.5 }] }
+    },
+    "display": { "src": "red 2.4 inch SPI board (ILI9341, LCDwiki MSP2401): 77.2 x 42.8, active area 9.26 from one end", "w": 77.2, "h": 42.8, "dx": 4.85 },
+    "selectorBoard": {
+      "src": "The generic lighting board of 2026-12-13, as layout H3: an odd board lights 1, 3 or 5 stops (0, +-30, +-60 degrees) and an even board 2, 4 or 6 (+-15, +-45, +-75); stops is the most any selector has. 0.8 mm, clamped between the back of the steel and the selector's mounting face, registered by its bushing hole and the anti-rotation pin's hole. An SK6812MINI-E for every position, ledIn mm into the stop name from its leader (1.5, so it stays under a name as narrow as '1', 1.7 mm wide), and one under the selector's own name; only the used positions get a window in the steel and are lit. The outline is the hull of the LEDs (each led plus margin) and a disc of radius hub round the bushing. The resistor ladder is a separate small board on the switch's pins.",
+      "stops": 6,
+      "ledIn": 1.5,
+      "led": [3.2, 2.8],
+      "margin": 1,
+      "hub": 12.7,
+      "bushing": 9.5,
+      "pin": { "d": 3.4, "dx": -9.5 },
+      "window": 4,
+      "nameWindow": 6,
+      "web": 1.5
+    },
+    "leverBoard": {
+      "src": "Lighting board for a lever switch behind the steel (2026-12-13). The generic selector board has no positions at 12 and 6 o'clock straight above and below the lever, and three LED tiles do not fit: OFF and the switch's name sit 6 mm apart, so their 10 mm tiles would overlap. So each lever switch gets one small 0.8 mm board, clamped like a selector's between the back of the steel and the switch body's base and registered by the keyed bushing hole: three SK6812MINI-E on the switch's axis, one under ON, one under OFF and one under the name, chained on the board so the switch takes one IN and one OUT like a tile. The outline is the hull of the LEDs (each led plus margin) and a disc of radius hub that backs the body's 12.24 base. It sits under the switch, so the B13 bushing's 11.38 thread loses 0.8 mm of its grip on the stack.",
+      "led": [3.2, 2.8],
+      "margin": 1,
+      "hub": 7,
+      "bushing": 11.91,
+      "window": 4,
+      "nameWindow": 6
+    },
+    "inlay": { "src": "Nothing is printed on the face: every name, stop name and bracket is white inlay in the black shield, lit from behind through a diffuser. A control's name and its bracket are one pocket (the pair plus margin), lit by the LED under the name, whose light a diffuser under the pocket carries up to the bracket; every pocket keeps web mm of acrylic from every nut hole.", "margin": 0.6, "web": 1.5 },
+    "tile": { "src": "LED tile rev A behind the steel (2026-12-13), as layout H3: its flat front taped to the back of the steel, the LED shining through a round window in the steel, its parts and wires free behind. The PET in front of the steel is left uncut over the windows, as a floor for the inlays.", "size": [12, 10], "window": 6, "dy": 0.8, "_dy": "the LED sits 0.8 mm below the middle of its name's box, so in the lower half of the capitals (the box includes room for descenders), so that the tile under a knob's name keeps minGap from the knob's 17 mm pot" }
+  },
+
+  "sections": [
+    { "title": "Osc 1", "x": 10, "y": 39, "w": 97.5, "h": 78 },
+    { "title": "Osc 2", "x": 111.5, "y": 39, "w": 96.5, "h": 78 },
+    { "title": "Voice", "x": 212, "y": 39, "w": 92.5, "h": 78 },
+    { "title": "Filter", "x": 308.5, "y": 39, "w": 123.5, "h": 78 },
+    { "title": "LFO", "x": 436, "y": 39, "w": 98, "h": 78 },
+    { "title": "Filter envelope", "x": 10, "y": 121, "w": 97.5, "h": 99 },
+    { "title": "Amp envelope", "x": 111.5, "y": 121, "w": 96.5, "h": 99 },
+    { "title": "Mixer", "x": 212, "y": 121, "w": 92.5, "h": 99 },
+    { "title": "Control panel", "x": 308.5, "y": 121, "w": 123.5, "h": 99, "accent": "soft" },
+    { "title": "Arp", "x": 436, "y": 121, "w": 98, "h": 99 }
+  ],
+
+  "display": { "x": 340.92, "y": 131, "w": 48.96, "h": 36.72, "bezel": 1.6 },
+
+  "controls": [
+    { "id": "osc1_macro", "type": "knob", "x": 22.7, "y": 56.6, "label": "Macro" },
+    { "id": "btn_osc1_engine", "type": "button", "x": 44.45, "y": 53.9, "label": "Engine" },
+    { "id": "sub_pitch", "type": "selector", "x": 33.6, "y": 96.7, "label": "Sub pitch", "stops": ["-2", "-1", "5TH", "+1"] },
+    { "id": "osc1_octave", "type": "selector", "x": 80.8, "y": 61.65, "label": "Octave", "stops": ["-2", "-1", "0", "+1", "+2"] },
+    { "id": "osc1_wave", "type": "selector", "x": 80.8, "y": 96.7, "label": "Wave", "stops": ["SAW", "SQR", "TRI", "SIN", "SUP", "DRAW"], "icons": ["saw", "square", "triangle", "sine", "supersaw", "doodle"] },
+
+    { "id": "osc_sync", "type": "toggle", "x": 126.6, "y": 57.65, "label": "Sync", "stops": ["OFF", "ON"] },
+    { "id": "osc_xmod", "type": "knob", "x": 126.6, "y": 96.7, "label": "X-Mod" },
+    { "id": "btn_osc2_engine", "type": "button", "x": 148.6, "y": 53.9, "label": "Engine" },
+    { "id": "osc2_detune", "type": "knob", "x": 148.6, "y": 96.7, "label": "Detune" },
+    { "id": "osc2_octave", "type": "selector", "x": 181.3, "y": 61.65, "label": "Octave", "stops": ["-2", "-1", "0", "+1", "+2"] },
+    { "id": "osc2_wave", "type": "selector", "x": 181.3, "y": 96.7, "label": "Wave", "stops": ["SAW", "SQR", "TRI", "SIN", "SUP", "DRAW"], "icons": ["saw", "square", "triangle", "sine", "supersaw", "doodle"] },
+
+    { "id": "voice_glide", "type": "knob", "x": 224.7, "y": 56.6, "label": "Glide" },
+    { "id": "voice_drift", "type": "knob", "x": 246.7, "y": 56.6, "label": "Drift" },
+    { "id": "voice_mode", "type": "selector", "x": 235.7, "y": 96.7, "label": "Mode", "stops": ["POLY", "MONO", "UNI"] },
+    { "id": "chorus_type", "type": "toggle", "x": 268.7, "y": 57.65, "label": "Type", "stops": ["CHORUS", "ENSEMBLE"] },
+    { "id": "chorus", "type": "knob", "x": 268.7, "y": 96.7, "label": "Chorus" },
+    { "id": "voice_spread", "type": "knob", "x": 291.2, "y": 56.6, "label": "Spread" },
+    { "id": "aenv_velocity", "type": "knob", "x": 291.2, "y": 96.7, "label": "Velocity" },
+
+    { "id": "filter_cutoff", "type": "knob", "x": 332.5, "y": 74.5, "size": "large", "label": "Cutoff" },
+    { "id": "filter_resonance", "type": "knob", "x": 365.5, "y": 56.6, "label": "Res" },
+    { "id": "filter_env_amount", "type": "knob", "x": 389.5, "y": 56.6, "label": "Env amt" },
+    { "id": "filter_type", "type": "selector", "x": 377.5, "y": 96.7, "label": "Type", "stops": ["LP", "BP", "HP"] },
+    { "id": "filter_drive", "type": "knob", "x": 415.5, "y": 56.6, "label": "Drive" },
+    { "id": "filter_keytrack", "type": "knob", "x": 415.5, "y": 96.7, "label": "Keytrack" },
+
+    { "id": "lfo_sync", "type": "selector", "x": 464.15, "y": 61.65, "label": "Sync", "stops": ["FREE", "KEY", "VOICE"] },
+    { "id": "lfo_destination", "type": "selector", "x": 464.15, "y": 96.7, "label": "Target", "stops": ["PITCH", "CUTOFF", "AMP", "MACRO"] },
+    { "id": "lfo_shape", "type": "selector", "x": 508.8, "y": 61.65, "label": "Shape", "stops": ["SIN", "TRI", "SAW", "SQR", "RND"], "icons": ["sine", "triangle", "sawdown", "square", "random"] },
+    { "id": "lfo_rate", "type": "knob", "x": 497.75, "y": 96.7, "label": "Rate" },
+    { "id": "lfo_depth", "type": "knob", "x": 519.85, "y": 96.7, "label": "Depth" },
+
+    { "id": "fenv_attack", "type": "fader", "x": 22.8, "y": 168, "travel": 60, "label": "Attack" },
+    { "id": "fenv_decay", "type": "fader", "x": 46.77, "y": 168, "travel": 60, "label": "Decay" },
+    { "id": "fenv_sustain", "type": "fader", "x": 70.73, "y": 168, "travel": 60, "label": "Sustain" },
+    { "id": "fenv_release", "type": "fader", "x": 94.7, "y": 168, "travel": 60, "label": "Release" },
+
+    { "id": "aenv_attack", "type": "fader", "x": 124.3, "y": 168, "travel": 60, "label": "Attack" },
+    { "id": "aenv_decay", "type": "fader", "x": 147.93, "y": 168, "travel": 60, "label": "Decay" },
+    { "id": "aenv_sustain", "type": "fader", "x": 171.57, "y": 168, "travel": 60, "label": "Sustain" },
+    { "id": "aenv_release", "type": "fader", "x": 195.2, "y": 168, "travel": 60, "label": "Release" },
+
+    { "id": "mix_osc1", "type": "fader", "x": 224.8, "y": 168, "travel": 60, "label": "Osc 1" },
+    { "id": "mix_osc2", "type": "fader", "x": 247.1, "y": 168, "travel": 60, "label": "Osc 2" },
+    { "id": "mix_noise", "type": "fader", "x": 269.4, "y": 168, "travel": 60, "label": "Noise" },
+    { "id": "mix_sub", "type": "fader", "x": 291.7, "y": 168, "travel": 60, "label": "Sub" },
+
+    { "id": "enc1", "type": "encoder", "x": 323.7, "y": 138 },
+    { "id": "enc2", "type": "encoder", "x": 323.7, "y": 162 },
+    { "id": "enc3", "type": "encoder", "x": 416.8, "y": 138 },
+    { "id": "enc4", "type": "encoder", "x": 416.8, "y": 162 },
+    { "id": "btn_fx1", "type": "button", "x": 323.6, "y": 193, "label": "FX 1" },
+    { "id": "btn_fx2", "type": "button", "x": 346.93, "y": 193, "label": "FX 2" },
+    { "id": "btn_mod", "type": "button", "x": 370.25, "y": 193, "label": "MOD" },
+    { "id": "btn_engine", "type": "button", "x": 393.58, "y": 193, "label": "ENGINE" },
+    { "id": "btn_patch", "type": "button", "x": 416.9, "y": 193, "label": "PATCH" },
+
+    { "id": "arp_mode", "type": "selector", "x": 464.6, "y": 142, "label": "Mode", "stops": ["OFF", "UP", "DOWN", "U-D", "RND", "PLAY"] },
+    { "id": "arp_octaves", "type": "selector", "x": 464.6, "y": 193.5, "label": "Octaves", "stops": ["1", "2", "3", "4"] },
+    { "id": "arp_tempo", "type": "knob", "x": 497.2, "y": 149, "label": "Tempo" },
+    { "id": "arp_gate", "type": "knob", "x": 497.2, "y": 193.5, "label": "Gate" },
+    { "id": "btn_hold", "type": "button", "x": 518.95, "y": 146.3, "label": "HOLD" },
+    { "id": "btn_chord", "type": "button", "x": 518.95, "y": 190.8, "label": "CHORD" }
+  ],
+
+  "rear": [
+    { "id": "volume", "type": "knob", "label": "Volume" }
+  ],
+
+  "badges": [
+    { "src": "logo/dreamweaver.svg", "x": 8.47, "y": 2.47, "w": 179.05, "h": 30.05, "_note": "the piece's name in chrome script (a placeholder), cut as one piece from mirror acrylic: 175 x 27 mm, from hardware/logo" },
+    { "src": "logo/sonambulism.svg", "x": 474.21, "y": 19.5, "w": 60.79, "h": 6.81, "_note": "the SONAMBULISM brand badge at its true size, 58.8 x 4.8 mm, on the script's baseline" }
+  ],
+  "texts": [
+    { "x": 10, "y": 226.4, "text": "REAR: VOLUME, MIDI IN / OUT / THRU, USB, LINE IN, MIC IN + CLIP LIGHT, LINE OUT, PHONES", "size": 2.6, "style": "note" }
+  ]
+}

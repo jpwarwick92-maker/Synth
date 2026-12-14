@@ -1,0 +1,170 @@
+# Compact experiment B: the re-flowed grid (`cb-reflow.json`)
+
+An experiment of 2026-12-14, not the design. Strategy B changes the panel's structure to win
+width: three rows of sections instead of two. The rules and the parts are layout A3's.
+
+## Result
+
+| | Layout A3 | `cb-reflow.json` | Change |
+|---|---|---|---|
+| Width | 676 mm | **433 mm** | -243 mm (-36%) |
+| Height | 230 mm | **297 mm** | +67 mm (+29%) |
+| Area | 155 480 mm² | **128 601 mm²** | -17% |
+
+```
+y  24 | LFO (150)            | Voice (121)      | Arp (134)           |   knob row, 78 tall
+y 106 | Osc 1 (150)          | Osc 2 (121)      | Filter (134)        |   knob row, 78 tall
+y 188 | Mixer 89 | Filter env 89 | Amp env 89   | Control panel (134) |   fader row, 99 tall
+```
+
+- Margins 10 mm and one 4 mm gap, across and down, as A3.
+- The two knob rows share three columns. The fader row has three equal fader sections under
+  the first two columns and the Control panel under the third. So the outer edges and both
+  edges of the right-hand column (x 289 and 423) run through all three rows; the edges at
+  x 160/164 belong to the knob rows only, and those at 99/103 and 192/196 to the fader row.
+- The oscillators, the filter, the faders and the display are in the two rows nearest the
+  player. Cutoff is 157 mm from the front edge, as on A3.
+
+## What moved
+
+- **Three rows.** A3's knob row (640 mm of sections) is split in two. The fader row keeps
+  its three fader sections and the Control panel. The Arp left the fader row.
+- **Sub pitch** moved from the Mixer to Osc 1 (it is the pitch of a sub-oscillator that
+  follows oscillator 1). **Velocity** moved from the Amp envelope to Voice. Each fader
+  section is then four faders and nothing else, 89 mm wide. This is worth 59 mm: with both
+  left where they were, the fader row would set the width at about 492 mm.
+- **Arp** is drawn for a knob row: Mode and Octaves on the lower line, and Tempo, Gate, Hold
+  and Chord on the upper line above them, 31.5 mm apart.
+- **Voice** has four things on its lower line: Mode, Spread, Velocity, Chorus.
+- **Control panel** is A3's, unchanged (134 mm, the display between the encoder pairs).
+- **Badge band** is 24 mm deep instead of 39. The Dreamweaver script is scaled to 53%
+  (95.3 x 16 mm; the hub's Dreamcaster script is 92 x 17.3). SONAMBULISM keeps its true size,
+  60.79 x 6.81, on the script's baseline at the right.
+- All 56 controls keep their ids, types, names and stops. Nothing in `underside` changed, and
+  `sizes.selectorLeader`, `selectorStep` and `ledIn` are A3's, so **the generic selector
+  board is untouched**.
+
+## Rules and sizes changed
+
+| What | A3 | Here | Why it is defensible |
+|---|---|---|---|
+| `sizes.bracket.width` | 19 | 18.2 | The widest fader name, Release, measures 16.56 mm; with the 0.8 overhang each side that is 18.16. So 18.2 is the narrowest bracket that is still one width over every fader name. Names wider than 16.6 (Keytrack, Sub pitch, Velocity, Octaves) already had brackets of their own width. Worth 7.5 mm of panel width. |
+| Fader pitch (not a rule) | 25, 23 and 21.75 | 21 everywhere | 21 = bracket 18.2 + `letteringGapMin` 2.5 + 0.3 spare. `faderSpacingMin` (17) is untouched. The 12 mm caps stand 9 mm apart (9.75 at A3's Mixer). Behind the steel the 12 mm tiles are 9 mm apart and the 9.4 mm fader bodies 11.6. |
+| Lines inside a knob row (not a rule) | knobs 16.7 and 57.2 below the section's top | 16.4 and 56.9 | Everything in a knob row sits 0.3 mm higher, so the lower names clear the 5 mm bottom padding by 0.3 instead of 0.0. (A3 itself passes that check at the tests' 1500 px viewport only; at 1000, 1920 and 2560 px wide it reports its lower names "within 5 mm". This file is clear at 1000, 1280, 1500, 1920 and 2560 px.) |
+| `rules.grid` (text) | two rows on five columns | three rows, as above | The description of the new grid. |
+
+Nothing else: `knobSpacingMin` 22, `faderSpacingMin` 17, `letteringGapMin` 2.5, the section
+paddings 5 / 3 / 5, `engraveMinLine` 0.25 and `underside.minGap` 1 are A3's and are all met.
+The tightest spacings:
+
+- Knobs: 23 mm between Spread, Velocity and Chorus (the rule is 22; A3's closest pair of knobs is 28).
+- Selectors: 47.4 mm from Wave to Octave (47.2 on A3; 0.2 added as spare for the width of
+  "-2"), 49.5 and 50 in the LFO as on A3, 50 in Osc 1.
+- A selector and the pot beside it: 31.8 mm (Octave to X-Mod), as on A3, set by the
+  lighting board.
+- Encoders: 24 mm, and 1.25 mm between the display board and an encoder's body, as on A3.
+
+With no size changed at all (bracket 19, faders at 21.75) the same grid is 440.5 x 297 mm.
+That version passed the quick check too.
+
+## Accommodations, and what Jonathan must decide
+
+1. **The grid check** (`tests/page/run.mjs` line 223, and `quick.mjs`) asks for exactly two
+   rows with identical upright edges. It fails here by design. It should become: every row
+   starts and ends on the same two edges; rows of the same height have identical edges; and
+   every pair of rows shares at least one inside gap (here x 285 to 289). The check on the
+   gap between rows reads only the first two rows in `run.mjs`; it should read all of them,
+   as `quick.mjs` already does.
+2. **The page tests' window is too short for a taller panel.** The page draws the panel as
+   wide as the window, so at the tests' 1500 x 900 px a 433 x 297 panel is about 1000 px
+   tall and the fader row and Control panel are below the fold. The tests point at screen
+   positions, so every check that drags a fader, turns an encoder or presses a Control panel
+   button misses. That is 36 of the
+   37 failures of the full run. Run with the two viewports 1400 px tall and nothing else
+   changed (a copy of `run.mjs` outside the repo), this file gives 172 page checks, 1
+   failed (the grid check), and the A3 baseline still gives 172 page checks, 0 failed.
+   The same thing would meet a person using the page on a laptop: the page should fit the
+   panel to the window's height as well as its width (`web/style.css`, `#panel`), and the
+   tests' two viewports (lines 171 and 936) should be tall enough for the panel.
+   Neither was changed here.
+3. **The hub's height and rows.** The hub must match: 115 x 297 instead of 115 x 230, with
+   rows at y 24-102, 106-184 and 188-287. Its Clock section fits the fader row as it is
+   (the display at y 198 beside the synth's, the selectors on the synth's button line,
+   y 260). Its Tempo section fits one knob row. The other knob row is spare: the hub's two
+   stacked badges could take it, or Tempo could become one section 160 mm tall. Either way
+   the hub's face, shield, steel and enclosure grow 67 mm, and `FaceHeight` in its Fusion
+   model changes. This is the largest cost of strategy B.
+4. **The generic selector board**: no change.
+5. **The badges**: the script at 53%, a new cut of the mirror acrylic piece at about the
+   hub's size. The band could go back to 39 mm with the script at full size for 15 mm more
+   height (433 x 312).
+6. **Code and tests**: none changed. `web/`, `tests/` and `layouts/` are as they were.
+7. **Enclosure**: 243 mm narrower and 67 mm deeper. The rear panel is 433 mm wide for the
+   same sockets. The face is close to an A3 sheet (420 x 297) and well inside the Trotec's
+   726 x 432 bed.
+8. **Where Sub pitch and Velocity live.** Putting Velocity back with the Amp envelope costs
+   21 mm of width; putting Sub pitch back in the Mixer costs 38 mm.
+9. **Row order.** LFO, Voice and Arp are the far row. Hold and Chord are then 257 mm from
+   the front edge (37 and 81 mm on A3). Swapping the two knob rows brings the Arp nearer but
+   puts Cutoff 239 mm away instead of 157.
+
+## Checks
+
+- Quick check (`variant.sh ... --quick`): all clear except the grid check. Spacing, lettering
+  overlaps, breathing room, engraved lines and the underside are clean, and stay clean at
+  viewports 1000, 1280, 1500, 1920 and 2560 px wide. With every room rule made 0.2 mm
+  stricter it is still clear. At 0.3 mm stricter the only reports are the fader brackets
+  (2.8 mm apart by construction) and LFO Shape's left pictogram (3.21 mm from its section's
+  side, as on A3); neither depends on how wide the browser sets the lettering.
+- Full run as the harness stands (`variant.sh`, 1500 x 900 px): **172 page checks, 37 failed.**
+  - 1 is the grid check: "every upright edge of a section in one row lines up with one in the
+    other". Deliberate; see accommodation 1.
+  - 36 are checks that work a control in the fader row or the Control panel, which the
+    tests' window does not reach (accommodation 2): turning an encoder, dragging a fader,
+    the FX 1, Engine and Patch buttons, and everything that follows from them (the pages,
+    patch storing, pick-up lights, Dance, MIDI thru and clock, the input level, Test note,
+    reload, two-finger touch). None is a fault of the layout.
+- Full run with the test viewports 1400 px tall: **172 page checks, 1 failed** (the grid
+  check). Baseline under the same change: 172 page checks, 0 failed.
+- No page errors, and "every layout control exists in the firmware and the reverse" passes.
+
+## Risks to check on a physical mock-up
+
+- **Fader pitch 21 mm**: caps 9 mm apart. Try moving one fader without nudging its
+  neighbour, and two neighbours at once with two fingers.
+- **Reach and sight over 297 mm**: the far row's knobs are 215 to 257 mm from the front
+  edge. Check that a hand on the oscillator row does not hide the lit names above it, at
+  the enclosure's real tilt.
+- **Hold and Chord in the far corner**: foot switches take a firm press, at arm's length.
+- **Sub pitch away from the Sub fader, Velocity away from the Amp envelope**: check that
+  they are found without thinking.
+- **Voice's lower line**: three knobs 23 mm apart, the last under the Type lever.
+- **Names close to the next row's title**: a lower name ends 5.3 mm above its section's
+  border and the next section's title sits 4 mm below that. With every name lit this could
+  look crowded.
+- **The script at 53%**: whether its thin strokes still cut cleanly from mirror acrylic.
+- **Wiring behind three rows**: the Engine buttons' lugs reach 4.4 mm above the Osc
+  sections, level with the bottom border of the row above. The page finds them clear of
+  every tile and board by `minGap`, but the looms of two rows meet in that strip.
+- **X-Mod's and Chorus's pins** (turned to point right, as on A3) end 1.4 and 1.0 mm outside
+  their sections, in the 4 mm gap. The page finds nothing within `minGap` of them.
+
+## Candidates tried
+
+| Candidate | Size | Area (mm²) | Verdict |
+|---|---|---|---|
+| A3 baseline | 676 x 230 | 155 480 | The reference. |
+| Three rows, Sub pitch and Velocity left in place | about 492 x 297 | 146 100 | Not built; worked out from the section widths (fader row 127 + 89 + 110 + 134). Rejected: 59 mm wider for two controls staying put. |
+| Three rows, no size changed | 440.5 x 297 | 130 829 | Quick check clear. Superseded: the 18.2 bracket is a small change for 7.5 mm. |
+| **Three rows (`cb-reflow.json`)** | **433 x 297** | **128 601** | **Kept.** |
+| Three rows, encoders in a square (`cb-reflow-enc.json`) | 425 x 297 | 126 225 | Quick check clear. The display sits on the left of the Control panel with the four encoders in a 24 mm square on its right; the section is 126 mm instead of 134, and Filter and Arp narrow with it. Not kept as the main variant: it saves 8 mm, each encoder gets two neighbours 4 mm from its cap instead of one, the Control panel stops matching A3's, and Filter, Osc 2 and LFO are all left with no spare width. A fair option if 8 mm matters. |
+| Three rows, Filter and Amp envelope merged, knob rows on separate columns | about 415 x 297 | 123 300 | Not built. Rejected: it gives up the shared columns and the two envelope frames, and the page has no way to title two groups inside one section. |
+| Three rows with a shorter selector leader (run 2 instead of 3.5) | about 427 x 297 | 126 800 | Not built. Rejected for this grid: the fader names, not the selectors, set the width, so it buys 6 mm and changes the generic board for both projects. |
+| Control panel moved up into the badge band as a fourth, short row | about 410 x 343 | 140 600 | Not built; worked out from the section widths, with the Arp taking the Control panel's place in the fader row. Rejected: 23 mm narrower for 46 mm more depth and 9% more area, with the display at the far edge. |
+| Four rows (`cb-reflow-4rows.json`) | 351 x 400 | 140 400 | Quick check clear. LFO and Control panel; Osc 1, Osc 2, Voice; Filter, Arp; Mixer with Sub pitch, Filter envelope, Amp envelope. Rejected: 82 mm narrower than the kept variant but 103 mm deeper, 9% larger in area, deeper than it is wide, no shared columns, and the hub would have to be 400 mm tall. About 333 mm is possible only with Osc 1 and Osc 2 in different rows. |
+
+Why about 433 mm is the floor for three rows with these parts and rules: the fader row is
+three sections of four faders (21 mm pitch, set by the lettering) and the Control panel
+(134 mm, set by the 77.2 mm display board with an encoder each side), 413 mm in all. The knob
+rows need 150 (LFO: three selectors) + 121 (Osc 2) + the shared right-hand column, 413 mm
+too. Both limits meet at the same width, so nothing is left to trade between the rows.

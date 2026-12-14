@@ -5,6 +5,20 @@ can shrink, mainly in width, with the current parts and panel stack. Nothing her
 drawn by the page or used by the hardware files; `layouts/a3.json` is still the design.
 
 - `a3-baseline.json`: layout A3 as it stood when the experiment began (676 x 230 mm).
+- `ca-tight-grid.json` (A, notes in `ca-tight-grid.md`): A3's two rows and five columns
+  with every number tightened. **496 x 230 mm**, 180 mm narrower. 172 checks, 0 failed.
+  Needs a shorter selector leader (14/1.5), so the generic selector board changes for the
+  hub too.
+- `cb-reflow.json` (B, notes in `cb-reflow.md`): three rows instead of two. **433 x 297
+  mm**, 243 mm narrower and 67 mm deeper. Fails only the grid check, which hard-codes two
+  rows (by design), once the tests' window is tall enough for the panel. Also
+  `cb-reflow-enc.json` (425 x 297, encoders in a square) and `cb-reflow-4rows.json`
+  (351 x 400).
+- `cc-restack.json` (C, notes in `cc-restack.md`): A3's two rows and height, selectors
+  stacked in pairs. **544 x 230 mm**, 132 mm narrower. 172 checks, 0 failed. Only
+  `sectionPaddingEnds` changes (5 to 4); the generic board and the hub are untouched.
+
+The three designs were made by separate agents, each with one strategy, on 2026-12-14.
 
 To check a variant and get its pictures:
 
