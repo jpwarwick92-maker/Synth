@@ -281,7 +281,8 @@
   },
   "controls": [
     { "id": "lfo_rate", "type": "knob", "x": 35, "y": 43.2, "label": "Rate" },
-    { "id": "lfo_depth", "type": "knob", "x": 84.5, "y": 43.2, "label": "Depth" },
+    { "id": "lfo_depth", "type": "knob", "x": 68.17, "y": 43.2, "label": "Depth" },
+    { "id": "lfo_vibrato", "type": "knob", "x": 101.33, "y": 43.2, "label": "Vibrato" },
     { "id": "lfo_shape", "type": "selector", "x": 35, "y": 83.7, "label": "Shape", "stops": ["SIN", "TRI", "SAW", "SQR", "RND"], "icons": ["sine", "triangle", "sawdown", "square", "random"] },
     { "id": "lfo_destination", "type": "selector", "x": 84.5, "y": 83.7, "label": "Target", "stops": ["PITCH", "CUTOFF", "AMP", "MACRO"] },
     { "id": "lfo_sync", "type": "selector", "x": 134.5, "y": 83.7, "label": "Sync", "stops": ["FREE", "KEY", "VOICE"] },
@@ -304,7 +305,8 @@
 
     { "id": "osc1_wave", "type": "selector", "x": 37.8, "y": 168.5, "label": "Wave", "stops": ["SAW", "SQR", "TRI", "SIN", "SUP", "DRAW"], "icons": ["saw", "square", "triangle", "sine", "supersaw", "doodle"] },
     { "id": "osc1_octave", "type": "selector", "x": 87.8, "y": 168.5, "label": "Octave", "stops": ["-2", "-1", "0", "+1", "+2"] },
-    { "id": "osc1_macro", "type": "knob", "x": 87.8, "y": 128, "label": "Macro" },
+    { "id": "osc1_macro", "type": "knob", "x": 71.13, "y": 128, "label": "Macro" },
+    { "id": "osc1_fold", "type": "knob", "x": 104.47, "y": 128, "label": "Fold" },
     { "id": "btn_osc1_engine", "type": "button", "x": 37.8, "y": 127.3, "label": "Engine" },
     { "id": "sub_pitch", "type": "selector", "x": 137.8, "y": 168.5, "label": "Sub pitch", "stops": ["-2", "-1", "5TH", "+1"] },
     { "id": "sub_detune", "type": "knob", "x": 137.8, "y": 128, "label": "Sub tune" },

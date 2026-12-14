@@ -4,8 +4,9 @@ An experiment of 2026-12-14, not the design. Strategy B changes the panel's stru
 width: three rows of sections instead of two. The rules and the parts are layout A3's.
 
 **Revised the same day (the variant Jonathan picked):** the lever switches stand level with
-the knobs, so each knob row is 2.8 mm taller and the panel is 433 x 302.6; and four knobs
-moved onto the panel from encoder pages. See "Revision" below. The candidates further down
+the knobs, so each knob row is 2.8 mm taller and the panel is 433 x 302.6; four knobs
+moved onto the panel from encoder pages; and two new knobs joined, Vibrato in the LFO and
+Fold in Osc 1. See "Revision" below. The candidates further down
 were measured on the 297 mm version.
 
 ## Result
@@ -30,7 +31,7 @@ y 193.6 | Mixer 89 | Filter env 89 | Amp env 89   | Control panel (134) |   fade
 - The oscillators, the filter, the faders and the display are in the two rows nearest the
   player. Cutoff is 158 mm from the front edge (157 on A3).
 
-## Revision: levers level with the knobs, four more knobs
+## Revision: levers level with the knobs, six more knobs
 
 **Levers.** On the 297 mm version the two lever switches stood 4.3 mm lower than the knobs
 of their line (Voice Type at y 44.7 against 40.4; Osc Sync at 126.7 against 122.4). Now
@@ -57,13 +58,25 @@ they are level:
 | `osc2_macro` | Macro | Osc 2 | 214.4, 128.0, between Engine and Detune |
 | `vel_cutoff` | Vel amt | Filter | 402.5, 128.0, above Type |
 
-That fills four of the gaps on the upper lines of the knob rows. Two more knobs may follow,
-in the top-line gaps of the LFO and Osc 1.
+**Vibrato, a new knob in the LFO.** `lfo_vibrato` "Vibrato", a knob of the same type, is a
+second LFO depth that always goes to pitch, whatever Target is set to. The LFO's upper line
+is respaced evenly between its two ends: Rate stays at x 35 (over Shape) and Fade at 134.5
+(over Sync); Depth moves from 84.5 to 68.17 and Vibrato goes in at 101.33. All four are at
+y 43.2, 33.17 mm apart.
 
-**Firmware.** The firmware still treats these four as soft parameters (encoder pages). The
-full run's check "every layout control exists in the firmware and the reverse" therefore
-fails for them until the firmware moves them to the panel. The firmware was not changed for
-this experiment.
+**Fold, a new knob in Osc 1.** `osc1_fold` "Fold", a knob of the same type, is a wavefolder
+on oscillator 1: the part of the wave that passes the ceiling is mirrored back inside,
+adding overtones, strongest on Sine and Triangle. Osc 1's upper line is respaced the same
+way: Engine stays at x 37.8 and Sub tune at 137.8; Macro moves from 87.8 to 71.13 and Fold
+goes in at 104.47, all at y 128.0 (Engine's button at 127.3, as before), 33.33 mm apart.
+
+That fills the last gap on the upper lines of the knob rows.
+
+**Firmware.** The firmware still treats the four moved knobs as soft parameters (encoder
+pages), and has no Vibrato or Fold parameter at all yet. The full run's check "every layout
+control exists in the firmware and the reverse" therefore fails for all six until the
+firmware moves the four to the panel and gains Vibrato and Fold. The firmware was not changed for this
+experiment.
 
 ## What moved
 
@@ -80,7 +93,7 @@ this experiment.
 - **Badge band** is 24 mm deep instead of 39. The Dreamweaver script is scaled to 53%
   (95.3 x 16 mm; the hub's Dreamcaster script is 92 x 17.3). SONAMBULISM keeps its true size,
   60.79 x 6.81, on the script's baseline at the right.
-- A3's 56 controls keep their ids, types, names and stops (four knobs were added later, see
+- A3's 56 controls keep their ids, types, names and stops (six knobs were added later, see
   above). Nothing in `underside` changed, and
   `sizes.selectorLeader`, `selectorStep` and `ledIn` are A3's, so **the generic selector
   board is untouched**.
@@ -149,12 +162,12 @@ That version passed the quick check too.
    the front edge (37 and 81 mm on A3). Swapping the two knob rows brings the Arp nearer but
    puts Cutoff about 243 mm away instead of 158.
 10. **Firmware**: the four knobs moved from encoder pages are still soft parameters in the
-   firmware, so the firmware check fails for them until they move to the panel (see
-   "Revision").
+   firmware, and Vibrato and Fold are new features it doesn't have yet, so the firmware check
+   fails for all six until the firmware catches up (see "Revision").
 
 ## Checks
 
-For the revised file (433 x 302.6, levers level, four more knobs):
+For the revised file (433 x 302.6, levers level, six more knobs):
 
 - Quick check (`variant.sh ... --quick`): all clear except the grid check, and 0 underside
   clashes.
@@ -162,12 +175,12 @@ For the revised file (433 x 302.6, levers level, four more knobs):
   checks the short window cannot reach (accommodation 2), and the other 5 are those below.
 - Full run with the test viewports 1400 px tall: **172 page checks, 5 failed**, all expected:
   - the grid check (accommodation 1);
-  - "every layout control exists in the firmware and the reverse": the four new knobs are
+  - "every layout control exists in the firmware and the reverse": the six new knobs are
     unknown to the firmware (accommodation 10);
-  - "after Manual every label light is plain": the firmware doesn't drive those four knobs'
-    lights, and the test counts 43 labelled controls;
-  - "17 knobs" (now 21) and "state is stored for the next visit" (the test expects 44 stored
-    controls, now 48). Both counts are hard-coded in `run.mjs` and move with the firmware.
+  - "after Manual every label light is plain": the firmware doesn't drive those six knobs'
+    lights, and the test counts 43 labelled controls (now 49);
+  - "17 knobs" (now 23) and "state is stored for the next visit" (the test expects 44 stored
+    controls, now 50). Both counts are hard-coded in `run.mjs` and move with the firmware.
 
 For the 297 mm version, before the revision:
 
