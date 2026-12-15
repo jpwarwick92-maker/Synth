@@ -46,20 +46,15 @@ await page.evaluate(() => document.getElementById('under-toggle').click());
 await page.waitForTimeout(400);
 await panel.screenshot({ path: path.join(outDir, 'underside.png') });
 
-// beside the synth: the page sizes the pair for a 676 mm synth, so set the widths for this one
+// beside the synth: the page sizes the pair from the synth layout's width; only lift its cap
 const pw = Math.round((synth.panel.width + 20 + hub.panel.width) * 4 + 100);
 const pair = await browser.newPage({ viewport: { width: pw, height: Math.round(Math.max(synth.panel.height, hub.panel.height) * 4 + 400) } });
 await pair.goto(url);
 await pair.waitForFunction(() => window.__hub, null, { timeout: 20000 });
 await pair.evaluate(() => document.getElementById('pair-toggle').click());
-await pair.waitForTimeout(1500);
-await pair.evaluate(([s, h]) => {
-  const total = s + 20 + h, $ = (id) => document.getElementById(id);
-  $('synthwrap').style.width = `${(s / total) * 100}%`;
-  $('synthwrap').style.marginRight = `${(20 / total) * 100}%`;
-  $('panelwrap').style.width = `${(h / total) * 100}%`;
-  $('pair').style.maxWidth = 'none';
-}, [synth.panel.width, hub.panel.width]);
+await pair.waitForFunction(() => document.getElementById('pair-toggle').getAttribute('aria-pressed') === 'true', null, { timeout: 20000 });
+await pair.waitForTimeout(1000);
+await pair.evaluate(() => { document.getElementById('pair').style.maxWidth = 'none'; });
 await pair.waitForTimeout(500);
 await pair.locator('#pair').screenshot({ path: path.join(outDir, 'pair.png') });
 

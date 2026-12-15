@@ -24,6 +24,10 @@ drawn by the page or used by the hardware files; `layouts/a3.json` is still the 
   302.6 mm**. Tempo in the second knob row, Clock in the fader row, and the badges in the
   spare first row. The hub page's checks: 0 problems. Also `hb-reflow-span.json`, with
   Tempo over both knob rows and smaller badges.
+- `hb-116.json` (notes in `hb-116.md`): the hub at **116 x 302.6 mm** with the top row Jonathan
+  chose: an Outputs section with the four run switches, Source and Resync, then Tempo, then
+  Clock with Beats and Bars. SONAMBULISM stands smaller under the script. The hub page's
+  checks: 0 problems.
 
 The three designs were made by separate agents, each with one strategy, on 2026-12-14.
 
