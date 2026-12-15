@@ -1,6 +1,6 @@
 {
   "name": "HB 116",
-  "description": "EXPERIMENT (the clock hub on compact layout B's rows, with an outputs row; not the design): 116 x 302.6 mm. Three sections on layout B's rows: Outputs in the first knob row (the run switches of outputs 1-4 on the knob line; Source, moved up from Clock, and Resync on the lower line), Tempo in the second (as hb-reflow.json) and Clock in the fader row (the display, then Beats and Bars, so the pair reads beats then bars). The Dreamcaster script and the SONAMBULISM badge stand stacked and smaller in the 24 mm band. 3 rotary selectors, 4 lever switches, 1 large push-encoder, 3 buttons, 1 light, 2.4 inch display. See hb-116.md.",
+  "description": "EXPERIMENT (the clock hub on compact layout B's rows, with an outputs row; not the design): 116 x 302.6 mm. Three sections on layout B's rows: Outputs in the first knob row (the run switches of outputs 1-4 on the knob line; Source, moved up from Clock, and Resync on the lower line), Tempo in the second (as hb-reflow.json) and Clock in the fader row (the display, then Beats and Bars, so the pair reads beats then bars). The Dreamcaster script and the SONAMBULISM badge stand stacked and smaller in the 24 mm band. The bottom margin is left clear: no REAR line. 3 rotary selectors, 4 lever switches, 1 large push-encoder, 3 buttons, 1 light, 2.4 inch display. See hb-116.md.",
   "units": "mm",
   "panel": {
     "width": 116,
@@ -409,15 +409,6 @@
       "w": 34.04,
       "h": 3.81,
       "_note": "the SONAMBULISM badge at 56% of its true size, centred under the script: a new, smaller piece, rebuilt rather than scaled (see hb-116.md)"
-    }
-  ],
-  "texts": [
-    {
-      "x": 10,
-      "y": 299,
-      "text": "REAR: POWER, 12 V, USB, MIDI IN, OUT 1-4, PROG",
-      "size": 2.6,
-      "style": "note"
     }
   ]
 }
