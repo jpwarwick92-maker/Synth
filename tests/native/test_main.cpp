@@ -5348,7 +5348,7 @@ static void testLfoOsc() {
     setSel("lfo_destination", dest);
     setStep(fw::P_LFO_OSC, lfoOsc);
     setPot("lfo_depth", depth);
-    renderNew(0.05);
+    renderNew(1.0);  // long enough for a fader just pulled down to settle all the way to silent
     midi({0x90, 69, 100});
     std::vector<float> x = renderNew(0.6);
     midi({0x80, 69, 0});
