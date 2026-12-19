@@ -48,6 +48,7 @@ struct Synth::Patch {
   float detune2;         // semitones (Detune counting in cents)
   float detuneHz2;       // Hz added to oscillator 2 (Detune counting in Hz)
   float macro1, macro2;  // 0..1: each oscillator's main timbre control
+  float fold1;           // 0..1: Fold, the wavefolder on oscillator 1
   float color1, color2;  // 0..1: its second one, where the engine has one
   float mix[4];          // osc1, osc2, sub, noise
   float cutoffOct;       // octaves above 20 Hz
@@ -63,6 +64,7 @@ struct Synth::Patch {
   float lfoPwAmt;        // added to pulse width, or to Macro on the other engines
   bool lfoOsc1, lfoOsc2; // which oscillators the pitch and Macro amounts move (Lfo Osc)
   float lfoTremAmt;      // 0..1: how far the level is pulled down at the bottom of the swing
+  float lfoVibAmt;       // semitones: Vibrato, a second depth that always goes to both pitches
   float lfoFadeStep;     // how far the LFO fades in per block (1 = at once)
   float velCut;          // octaves at full velocity
   float fenvPitch;       // semitones at full envelope
@@ -1184,7 +1186,8 @@ void Synth::derive(Patch& p, int len) {
   p.detune2 = detuneHz ? 0.0f : mapDetuneCents(sm[P_OSC2_DETUNE]) * 0.01f;
   p.detuneHz2 = detuneHz ? mapDetuneHz(sm[P_OSC2_DETUNE]) : 0.0f;
   p.macro1 = sm[P_OSC1_MACRO];
-  p.macro2 = gParams.frac(P_OSC2_MACRO);
+  p.macro2 = sm[P_OSC2_MACRO];
+  p.fold1 = sm[P_OSC1_FOLD];
   p.color1 = gParams.frac(P_OSC1_COLOR);
   p.color2 = gParams.frac(P_OSC2_COLOR);
 
@@ -1210,6 +1213,8 @@ void Synth::derive(Patch& p, int len) {
   int lfoOsc = gParams.step(P_LFO_OSC);
   p.lfoOsc1 = lfoOsc != LFOOSC_2;
   p.lfoOsc2 = lfoOsc != LFOOSC_1;
+  float vib = sm[P_LFO_VIBRATO];
+  p.lfoVibAmt = vib * vib * 2.0f;  // up to two semitones either way
   float fade = mapFadeTime(gParams.frac(P_LFO_FADE));
   p.lfoFadeStep = fade <= 0.0f ? 1.0f : blockSec / fade;
 
@@ -1240,8 +1245,10 @@ void Synth::derive(Patch& p, int len) {
   p.glideCoef = glide <= 0.0f ? 1.0f : 1.0f - exp2f_(-1.4427f * 3.0f * blockSec / glide);
   bendSmooth_ += (bend_ - bendSmooth_) * 0.25f;
   p.bendSemis = bendSmooth_ * (float)(gParams.step(P_BEND_RANGE) + kParams[P_BEND_RANGE].intMin);
-  p.uniDetune = (float)gParams.step(P_UNI_DETUNE) * 0.01f;
-  p.subRatio = mapSubRatio(gParams.step(P_SUB_OCTAVE), (float)(gParams.step(P_SUB_DETUNE) + kParams[P_SUB_DETUNE].intMin));
+  p.uniDetune = gParams.amount(P_UNI_DETUNE) * 0.01f;
+  float subCents = gParams.amount(P_SUB_DETUNE);
+  if (absf(subCents) < 0.5f) subCents = 0.0f;  // the middle of the knob, give or take a hair, is in tune
+  p.subRatio = mapSubRatio(gParams.step(P_SUB_OCTAVE), subCents);
   p.fenvPitch = (float)gParams.step(P_FENV_PITCH);
 
   // ---- envelopes: per-sample one-pole coefficients ----
@@ -1465,6 +1472,7 @@ void Synth::renderVoice(Voice& v, int index, const Patch& p, float* outL, float*
   float lfoPw = p.lfoPwAmt * lfoNow;
   // Lfo Osc: the pitch and Macro swings reach only the oscillators it names.
   float lfoPitch = p.lfoPitchAmt * lfoNow;
+  float vibrato = p.lfoVibAmt * lfoNow;  // Vibrato: always both oscillators, whatever Target and Lfo Osc say
   float lfoPitch1 = p.lfoOsc1 ? lfoPitch : 0.0f, lfoPitch2 = p.lfoOsc2 ? lfoPitch : 0.0f;
   float lfoPw1 = p.lfoOsc1 ? lfoPw : 0.0f, lfoPw2 = p.lfoOsc2 ? lfoPw : 0.0f;
 
@@ -1484,8 +1492,8 @@ void Synth::renderVoice(Voice& v, int index, const Patch& p, float* outL, float*
   v.pitch += (v.target - v.pitch) * p.glideCoef;
   float detune = mode_ == MODE_UNI ? p.uniDetune * ((float)index * (2.0f / (float)(kNumVoices - 1)) - 1.0f) : 0.0f;
   // (each in the same order as when the LFO always moved both, so BOTH sounds bit for bit as before)
-  float base1 = v.pitch + p.bendSemis + lfoPitch1 + detune - 69.0f;
-  float base2 = v.pitch + p.bendSemis + lfoPitch2 + detune - 69.0f;
+  float base1 = v.pitch + p.bendSemis + lfoPitch1 + vibrato + detune - 69.0f;
+  float base2 = v.pitch + p.bendSemis + lfoPitch2 + vibrato + detune - 69.0f;
   // Env>Pitch moves both oscillators. With Sync on it moves only oscillator
   // 2, the one being reset, which is what makes the classic sync sweep.
   float sweep = p.fenvPitch * v.fenv.level;
@@ -1544,6 +1552,9 @@ void Synth::renderVoice(Voice& v, int index, const Patch& p, float* outL, float*
   bool run1 = on1 || r1.engine == ENG_PLUCK;
   float chokeGain = 1.0f, chokeStep = v.choke ? 1.0f / (float)n : 0.0f;
   float m1 = p.mix[0] * 0.5f, m2 = p.mix[1] * 0.5f, m3 = p.mix[2] * 0.5f, m4 = p.mix[3] * 0.5f;
+  // Fold: oscillator 1 driven up to five times past full scale and folded back inside.
+  // (Below a hair of travel it is left out, so a knob at zero changes nothing.)
+  float foldGain = p.fold1 > 1e-4f ? 1.0f + 4.0f * p.fold1 : 1.0f;
 
   for (int i = 0; i < n; ++i) {
     envTick(v.fenv, p.fenv);
@@ -1560,6 +1571,7 @@ void Synth::renderVoice(Voice& v, int index, const Patch& p, float* outL, float*
     float before1 = v.o1.phase;
     float s1 = run1 ? oscValue(v.o1, r1, xmod * s2, v.rng) : 0.0f;
     if (run1 && r1.shape != SHAPE_NONE) s1 = shapeTick(v.o1, r1, s1);
+    if (run1 && foldGain > 1.0f) s1 = foldWave(s1, foldGain);
     oscStep(v.o1, r1);
 
     if (sync && v.o1.phase < before1) {

@@ -31,7 +31,9 @@ constexpr uint32_t kSaveWaitMaxMs = 30000;
 // the sub's two octave settings became four pitches in a different order.
 // Version 6: the drawing's 16 points follow the parameters (older state
 // starts with the INIT drawing).
-constexpr uint8_t kStateVersion = 6;
+// Version 7: layout B. Fade, Vel>Cutoff, osc 2's Macro, Unison and Sub tune became
+// panel knobs (they were stepped encoder values), and LFO Osc took LFO Sync's place.
+constexpr uint8_t kStateVersion = 7;
 
 uint16_t gEncoderPos[kNumEncoders];
 uint32_t gSaveMs;
@@ -95,12 +97,13 @@ bool stateRead(const uint8_t* src, uint32_t len) {
     if (version < 3 && i == P_ARP_TEMPO) v = v * kPotMax / 200;  // was 0..200 for 40..240 BPM
     if (version < 3 && i == P_ARP_GATE) v = v * kPotMax / 19;    // was 0..19 for 5..100%
     if (version < 5) v = upgradeOldValue(i, v);
+    if (version < 7) v = upgradeToKnob(i, v);
     gParams.set(i, v);
     p += 2;
   }
   gPatch.syncToParams();
   if (drawLen) gDraw.setPoints((const int8_t*)(src + paramsEnd));
-  if (version >= 4) gPatch.stateRead(src + paramsEnd + drawLen, extra);
+  if (version >= 4) gPatch.stateRead(src + paramsEnd + drawLen, extra, version < 7);
   return true;
 }
 

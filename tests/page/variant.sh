@@ -4,8 +4,8 @@
 #   sh tests/page/variant.sh experiments/compact/c1.json           full run and pictures
 #   sh tests/page/variant.sh experiments/compact/c1.json --quick   layout checks only (seconds)
 #
-# The page always draws layouts/a3.json, so each variant gets a site of its own under
-# build/variants/<name>/site with the variant copied in as a3.json. Results:
+# The page always draws layouts/synth.json, so each variant gets a site of its own under
+# build/variants/<name>/site with the variant copied in as synth.json. Results:
 # build/variants/<name>/checks.txt, face.png and underside.png.
 set -e
 src="$1"; name=$(basename "$src" .json)
@@ -17,7 +17,7 @@ wasm="$root/build/firmware.wasm"; [ -f "$wasm" ] || wasm="$main/build/firmware.w
 rm -rf "$site"; mkdir -p "$site/layouts"
 cp -r "$root/web/." "$site/"
 cp "$root"/layouts/*.json "$site/layouts/"
-cp "$src" "$site/layouts/a3.json"
+cp "$src" "$site/layouts/synth.json"
 cp "$wasm" "$site/"
 printf '{"build":"%s","date":"%s"}\n' "$name" "$(date -u +%Y-%m-%d)" > "$site/build.json"
 export PLAYWRIGHT_BROWSERS_PATH="${PLAYWRIGHT_BROWSERS_PATH:-E:/Jon/tools/ms-playwright}"

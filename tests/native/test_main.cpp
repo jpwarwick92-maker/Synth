@@ -802,10 +802,10 @@ static void testUi() {
 
   section("AC7  Engine page and the oscillator engine buttons");
   boot(48000);
-  int enc1 = ctl("enc1"), enc4 = ctl("enc4");
-  int before = fw::gParams.step(fw::P_UNI_DETUNE);
+  int enc1 = ctl("enc1"), enc2 = ctl("enc2");
+  int before = fw::gParams.step(fw::P_BEND_RANGE);
   fw::encoderTurn(enc1, 3);
-  CHECK(fw::gParams.step(fw::P_UNI_DETUNE) == before, "encoder changed a value while on the home screen");
+  CHECK(fw::gParams.step(fw::P_BEND_RANGE) == before, "encoder changed a value while on the home screen");
 
   press("btn_engine");
   fw::tick(33);
@@ -814,23 +814,29 @@ static void testUi() {
   CHECK(fw::controlGet(ctl("btn_engine")) == 1, "Engine button light is off");
   std::vector<uint8_t> enginePage = grabFrame();
 
-  fw::encoderTurn(enc1, 3);
-  CHECK(fw::gParams.step(fw::P_UNI_DETUNE) == before + 3, "enc1 should raise unison detune by 3");
-  fw::encoderTurn(ctl("enc2"), 1);
-  CHECK(fw::gParams.step(fw::P_SUB_DETUNE) + fw::kParams[fw::P_SUB_DETUNE].intMin == 1, "enc2 should detune the sub by one cent");
-  fw::encoderTurn(ctl("enc3"), 5);
-  CHECK(fw::gParams.step(fw::P_BEND_RANGE) + fw::kParams[fw::P_BEND_RANGE].intMin == 7, "enc3 should set bend range to 7");
-  fw::encoderTurn(enc4, -1);
-  CHECK(fw::gParams.step(fw::P_FILT_SLOPE) == 0, "enc4 should switch the filter to 12 dB");
-  fw::encoderTurn(enc4, -5);
+  fw::encoderTurn(enc1, 5);
+  CHECK(fw::gParams.step(fw::P_BEND_RANGE) + fw::kParams[fw::P_BEND_RANGE].intMin == 7, "enc1 should set bend range to 7");
+  fw::encoderTurn(enc2, -1);
+  CHECK(fw::gParams.step(fw::P_FILT_SLOPE) == 0, "enc2 should switch the filter to 12 dB");
+  fw::encoderTurn(enc2, -5);
   CHECK(fw::gParams.step(fw::P_FILT_SLOPE) == 0, "turning past the end should stop at the end");
+  {
+    // encoders 3 and 4 have nothing on this page since layout B gave Unison and Sub tune their knobs
+    uint16_t was[fw::P_COUNT];
+    for (int i = 0; i < fw::P_COUNT; ++i) was[i] = fw::gParams.val[i];
+    fw::encoderTurn(ctl("enc3"), 4);
+    fw::encoderTurn(ctl("enc4"), 4);
+    int changed = 0;
+    for (int i = 0; i < fw::P_COUNT; ++i) changed += was[i] != fw::gParams.val[i];
+    CHECK(changed == 0, "encoders 3 and 4 on the Voice page changed %d parameters", changed);
+  }
   fw::tick(33);
   CHECK(grabFrame() != enginePage, "Engine page did not show the new values");
   CHECK(fw::gUi.popupParam() < 0, "Engine page values should update in place, not pop up");
 
   fw::controlSet(enc1, 1);  // push = back to default
   fw::controlSet(enc1, 0);
-  CHECK(fw::gParams.step(fw::P_UNI_DETUNE) == fw::kParams[fw::P_UNI_DETUNE].def, "pushing enc1 should reset unison detune");
+  CHECK(fw::gParams.step(fw::P_BEND_RANGE) == fw::kParams[fw::P_BEND_RANGE].def, "pushing enc1 should reset the bend range");
 
   // the Engine mode has a second page: its lit button steps to it, then home
   press("btn_engine");
@@ -854,7 +860,7 @@ static void testSoftPages() {
   static const PageCase kCases[] = {
       {"btn_fx1", "mode_fx1", {fw::P_DLY_TIME, fw::P_DLY_TONE, fw::P_DLY_FDBK, fw::P_DLY_MIX}},
       {"btn_fx2", "mode_fx2", {fw::P_COMPRESS, fw::P_RVB_SIZE, fw::P_RVB_TONE, fw::P_RVB_MIX}},
-      {"btn_mod", "mode_mod", {fw::P_LFO_FADE, fw::P_VEL_CUTOFF, fw::P_FENV_PITCH, fw::P_DUCK}},
+      {"btn_mod", "mode_mod", {fw::P_LFO_SYNC, -1, fw::P_FENV_PITCH, fw::P_DUCK}},  // (encoder 2 has nothing since layout B)
   };
   static const char* const kEncoders[4] = {"enc1", "enc2", "enc3", "enc4"};
   boot(48000);
@@ -865,6 +871,15 @@ static void testSoftPages() {
     CHECK(countColour(fw::kInk, 44, 70) > 100 && countColour(fw::kInk, 178, 204) > 100, "%s: values missing", c.button);
     for (int e = 0; e < 4; ++e) {
       int id = c.params[e];
+      if (id < 0) {
+        uint16_t was[fw::P_COUNT];
+        for (int i = 0; i < fw::P_COUNT; ++i) was[i] = fw::gParams.val[i];
+        fw::encoderTurn(ctl(kEncoders[e]), 3);
+        int changed = 0;
+        for (int i = 0; i < fw::P_COUNT; ++i) changed += was[i] != fw::gParams.val[i];
+        CHECK(changed == 0, "%s %s: an encoder with nothing on it changed %d parameters", c.button, kEncoders[e], changed);
+        continue;
+      }
       int v0 = fw::gParams.step(id);
       fw::encoderTurn(ctl(kEncoders[e]), 1);
       CHECK(fw::gParams.step(id) == v0 + 1, "%s %s: one click should move %s by one step", c.button, kEncoders[e], fw::kParams[id].key);
@@ -881,12 +896,6 @@ static void testSoftPages() {
       CHECK(fw::gUi.mode() == fw::MB_FX2 && fw::gUi.page() == 1, "btn_fx2: a second press should show the Vocoder page");
       fw::tick(33);
       saveFrame("mode_vocoder_off");
-      press(c.button);
-    }
-    if (!std::strcmp(c.button, "btn_mod")) {  // Mod has a second page, the LFO's oscillators
-      CHECK(fw::gUi.mode() == fw::MB_MOD && fw::gUi.page() == 1, "btn_mod: a second press should show the LFO page");
-      fw::tick(33);
-      saveFrame("mode_mod_lfo");
       press(c.button);
     }
     CHECK(fw::gUi.mode() == fw::MB_NONE, "%s: pressing the lit button should return home", c.button);
@@ -948,8 +957,9 @@ static void testSoftPages() {
   CHECK(fw::gParams.step(fw::P_OSC1_COLOR) == 0, "VA has no second timbre control: encoder 1 should do nothing");
   fw::encoderTurn(enc2, 3);
   fw::tick(33);
-  fw::encoderTurn(enc3, 3);
-  CHECK(fw::gParams.step(fw::P_OSC2_MACRO) > 0, "encoder 3 should set oscillator 2's Macro");
+  int macro2 = fw::gParams.val[fw::P_OSC2_MACRO];
+  fw::encoderTurn(enc3, 3);  // oscillator 2's Macro was here until layout B gave it a knob
+  CHECK(fw::gParams.val[fw::P_OSC2_MACRO] == macro2, "encoder 3 should have nothing on it now");
   press("btn_osc1_engine");  // -> FM, which does have one (feedback)
   fw::tick(1600);
   fw::encoderTurn(enc1, 3);
@@ -993,6 +1003,17 @@ static void testSoftPages() {
 }
 
 // ---- helpers for the note-level tests ----
+
+// A parameter's default as builds before layout B stored it: five values
+// that are knobs now were steps on encoder pages then.
+static uint16_t oldDefault(int i) {
+  switch (i) {
+    case fw::P_UNI_DETUNE: return 15;  // cents
+    case fw::P_SUB_DETUNE: return 25;  // the middle of -25..+25
+    case fw::P_LFO_FADE: case fw::P_VEL_CUTOFF: case fw::P_OSC2_MACRO: return 0;
+    default: return fw::kParams[i].def;
+  }
+}
 
 // Sets a stepped parameter to an exact step through its controller number.
 static void setStep(int param, int step) {
@@ -1679,7 +1700,7 @@ static double worstBelow(const std::vector<float>& x, double hz) {
 
 static void testPanelRegistry() {
   section("panel: every control maps to its own parameter, and old control numbers are unchanged");
-  CHECK(fw::kFirstEncoder == 44 && fw::kNumControls == 57, "%d panel controls, %d controls in all", fw::kFirstEncoder, fw::kNumControls);
+  CHECK(fw::kFirstEncoder == 51 && fw::kNumControls == 64, "%d panel controls, %d controls in all", fw::kFirstEncoder, fw::kNumControls);
   for (int c = 0; c < 32; ++c) CHECK(fw::controlParam(c) == c, "control %d moved to parameter %d", c, fw::controlParam(c));
   for (int a = 0; a < fw::kNumControls; ++a)
     for (int b = a + 1; b < fw::kNumControls; ++b) {
@@ -1898,7 +1919,7 @@ static void testVersion2State() {
   uint8_t blob[6 + oldCount * 2 + 2] = {'S', 'Y', 'N', 'T', 2, (uint8_t)oldCount};
   uint16_t sum = 0;
   for (int i = 0; i < oldCount; ++i) {
-    uint16_t v = fw::kParams[i].def;
+    uint16_t v = oldDefault(i);
     if (i == fw::P_ARP_TEMPO) v = 160;  // old form: steps above 40 BPM, so 200 BPM
     if (i == fw::P_ARP_GATE) v = 19;    // old form: the last of 20 steps, 100%
     if (i == fw::P_CUTOFF) v = 1234;
@@ -2733,7 +2754,7 @@ static void testPictures() {
       setStep(fw::P_OSC1_ENGINE, fw::ENG_FM);  // so Color means something
       setStep(fw::P_OSC2_ENGINE, fw::ENG_FM);
       setPot("osc1_macro", 0.6);               // and feedback has some FM to work on
-      setStep(fw::P_OSC2_MACRO, 60);
+      setPot("osc2_macro", 0.6);
       setStep(fw::P_DLY_MIX, 50);              // repeats and a tail to draw
       setStep(fw::P_RVB_MIX, 50);
       fw::tick(2000);
@@ -2771,7 +2792,7 @@ static void testPictures() {
       }
     }
   }
-  CHECK(shown == 25, "expected 25 values across the encoder pages, found %d", shown);
+  CHECK(shown == 20, "expected 20 values across the encoder pages, found %d", shown);
   CHECK(blind == 0, "%d encoder-page values have no picture of their own", blind);
   boot(48000);
   press("btn_fx1");
@@ -3513,7 +3534,7 @@ static void testNewSoundFeatures() {
     setSel("lfo_shape", fw::LFOS_TRI);
     setPot("lfo_rate", 0.6);  // about 2.3 Hz
     setPot("lfo_depth", 1.0);
-    setSel("lfo_sync", mode);
+    setStep(fw::P_LFO_SYNC, mode);
     for (int k = 0; k < 8; ++k) midi({0x90, 48 + k * 5, 100});
     renderNew(1.0);
     std::vector<double> lv = levels(renderNew(4.0), 40);
@@ -3533,7 +3554,7 @@ static void testNewSoundFeatures() {
   setSel("lfo_shape", fw::LFOS_TRI);
   setPot("lfo_rate", 0.6);
   setPot("lfo_depth", 1.0);
-  setSel("lfo_sync", fw::LFOSYNC_VOICE);
+  setStep(fw::P_LFO_SYNC, fw::LFOSYNC_VOICE);
   midi({0x90, 60, 100});
   renderNew(0.5);
   std::vector<double> one = levels(renderNew(3.0), 40);
@@ -3657,7 +3678,7 @@ static void testNewSoundFeatures() {
   setPot("mix_osc1", 0.0);
   setPot("mix_sub", 0.9);
   setPot("filter_cutoff", 0.55);
-  setStep(fw::P_SUB_DETUNE, 50);  // +25 cents
+  setPot("sub_detune", 1.0);  // +25 cents
   midi({0x90, 69, 100});
   std::vector<float> det = renderNew(1.0);
   double cents = 1200.0 * std::log2(measureFreq(det, (size_t)(0.3 * gSr), det.size()) / 220.0);
@@ -3670,7 +3691,7 @@ static void testNewSoundFeatures() {
     std::vector<uint8_t> blob = {'S', 'Y', 'N', 'T', 4, (uint8_t)oldParams};
     uint16_t sum = 0;
     for (int i = 0; i < oldParams; ++i) {
-      uint16_t v = fw::kParams[i].def;
+      uint16_t v = oldDefault(i);
       if (i == fw::P_CHORUS) v = 60;      // 60% on the old 0..100 encoder
       if (i == fw::P_SUB_OCTAVE) v = 1;   // old meaning: two octaves down
       if (i == fw::P_LFO_SYNC) v = 1;     // KEY
@@ -3681,7 +3702,7 @@ static void testNewSoundFeatures() {
     size_t extAt = blob.size();
     blob.push_back((uint8_t)oldPanel);
     for (int c = 0; c < oldPanel; ++c) {
-      uint16_t v = fw::kParams[fw::kPanelParams[c]].def;
+      uint16_t v = oldDefault(fw::kPanelParams[c]);
       for (uint8_t b : {(uint8_t)(v & 0xFF), (uint8_t)(v >> 8), (uint8_t)(v & 0xFF), (uint8_t)(v >> 8), (uint8_t)0}) blob.push_back(b);
     }
     for (uint8_t b : {(uint8_t)0, (uint8_t)2, (uint8_t)0}) blob.push_back(b);  // no slot, guide on, not edited
@@ -3701,7 +3722,7 @@ static void testNewSoundFeatures() {
     int chorusKnob = ctl("chorus");
     CHECK(fw::controlGet(chorusKnob) == fw::gParams.val[fw::P_CHORUS] && !fw::gPatch.following(chorusKnob),
           "the new Chorus knob should start where the old setting was, live");
-    CHECK(fw::gParams.val[fw::P_COMPRESS] == 0 && fw::gParams.val[fw::P_DUCK] == 0 && fw::gParams.step(fw::P_SUB_DETUNE) == 25,
+    CHECK(fw::gParams.val[fw::P_COMPRESS] == 0 && fw::gParams.val[fw::P_DUCK] == 0 && fw::gParams.val[fw::P_SUB_DETUNE] == fw::kParams[fw::P_SUB_DETUNE].def,
           "the new values should be at their defaults: compressor and duck off, sub in tune");
 
     // and a patch stored by that build
@@ -3709,7 +3730,7 @@ static void testNewSoundFeatures() {
     sum = 0;
     for (int i = 0; i < fw::kPatchNameLen; ++i) sum = (uint16_t)(sum * 31u + patch[5 + i] + 1u);
     for (int i = 0; i < oldParams; ++i) {
-      uint16_t v = fw::kParams[i].def;
+      uint16_t v = oldDefault(i);
       if (i == fw::P_CHORUS) v = 35;
       if (i == fw::P_SUB_OCTAVE) v = 0;   // old meaning: one octave down
       patch[13 + i * 2] = (uint8_t)(v & 0xFF);
@@ -4487,7 +4508,7 @@ static int lfoCycles(int sync, int block) {
   setSel("lfo_destination", fw::LFO_AMP);
   setPot("lfo_depth", 1.0);
   setPot("lfo_rate", 0.6);
-  setSel("lfo_sync", sync);
+  setStep(fw::P_LFO_SYNC, sync);
   renderNew(0.3);
   midi({0x90, 69, 100});
   std::vector<float> x;
@@ -4770,7 +4791,7 @@ static void testWaveShapes() {
         setSel("osc1_wave", w);
         setSel("osc2_wave", (w + 3) % fw::WAVE_COUNT);
         setPot("osc1_macro", 0.7);
-        setStep(fw::P_OSC2_MACRO, 60);
+        setPot("osc2_macro", 0.6);
         midi({0x90, 40 + w * 9, 100, 0x90, 64, 90});
         auto x = renderNew(0.08);
         for (float v : x) finite = finite && std::isfinite(v) && std::fabs(v) <= 1.0f;
@@ -4884,7 +4905,7 @@ static void testWaveShapes() {
         setSel("osc2_wave", fw::WAVE_SAW);
         setSel("osc2_octave", 3);
         setSel("osc_sync", sync);
-        setStep(fw::P_OSC2_MACRO, soft ? 70 : 0);
+        setPot("osc2_macro", soft ? 0.7 : 0.0);
         midi({0x90, 45, 100});
         top[soft] = topShareDb(renderNew(1.3), 3000);
       }
@@ -5346,7 +5367,7 @@ static void testLfoOsc() {
     setPot("mix_osc1", osc == 0 ? 1.0 : 0.0);
     setPot("mix_osc2", osc == 1 ? 1.0 : 0.0);
     setSel("lfo_destination", dest);
-    setStep(fw::P_LFO_OSC, lfoOsc);
+    setSel("lfo_osc", lfoOsc);
     setPot("lfo_depth", depth);
     renderNew(1.0);  // long enough for a fader just pulled down to settle all the way to silent
     midi({0x90, 69, 100});
@@ -5380,34 +5401,27 @@ static void testLfoOsc() {
     CHECK(one == two, "Target %s: OSC 1 and OSC 2 should sound the same", fw::kParams[fw::P_LFO_DEST].labels[dest]);
   }
 
-  section("LFO Osc: on Mod page 2, encoder 1; its picture follows it, and says when Target leaves it nothing to do");
+  section("LFO Osc: a selector in the LFO section; its picture follows it, and says when Target leaves it nothing to do");
+  CHECK(fw::controlInfo(ctl("lfo_osc")).kind == fw::CK_SELECTOR && fw::controlInfo(ctl("lfo_osc")).steps == 3, "LFO Osc: a three-stop selector");
   boot(48000);
   fw::tick(2000);
-  press("btn_mod");
-  press("btn_mod");
-  fw::tick(2000);
-  CHECK(fw::gUi.mode() == fw::MB_MOD && fw::gUi.page() == 1, "two presses of Mod should show the LFO page");
-  saveFrame("page_mod_lfo");
-  // (the page shows the scope until an encoder turns, so each picture is taken after a turn)
-  fw::encoderTurn(ctl("enc1"), 1);
+  setSel("lfo_osc", fw::LFOOSC_2);
   fw::tick(33);
-  CHECK(fw::gParams.step(fw::P_LFO_OSC) == fw::LFOOSC_2, "encoder 1 on Mod page 2 should set LFO Osc");
-  std::vector<uint8_t> two = pictureRows(76, 154);
-  long greyPitch = countColour(fw::kGrey, 76, 154);
-  saveFrame("soft_lfo_osc");
-  fw::encoderTurn(ctl("enc1"), -1);
+  CHECK(fw::gParams.step(fw::P_LFO_OSC) == fw::LFOOSC_2, "the selector should set LFO Osc");
+  CHECK(fw::gUi.popupParam() == fw::P_LFO_OSC, "moving it should show its picture");
+  std::vector<uint8_t> two = pictureRows(54, 212);
+  long greyPitch = countColour(fw::kGrey, 54, 212);
+  saveFrame("popup_lfo_osc");
+  setSel("lfo_osc", fw::LFOOSC_BOTH);
   fw::tick(33);
-  CHECK(pictureRows(76, 154) != two, "the picture should change from OSC 2 to BOTH");
+  CHECK(pictureRows(54, 212) != two, "the picture should change from OSC 2 to BOTH");
   boot(48000);
   setSel("lfo_destination", fw::LFO_CUTOFF);
   fw::tick(2000);
-  press("btn_mod");
-  press("btn_mod");
-  fw::tick(2000);
-  fw::encoderTurn(ctl("enc1"), 1);
+  setSel("lfo_osc", fw::LFOOSC_2);
   fw::tick(33);
-  saveFrame("soft_lfo_osc_cutoff");
-  long greyCutoff = countColour(fw::kGrey, 76, 154);
+  saveFrame("popup_lfo_osc_cutoff");
+  long greyCutoff = countColour(fw::kGrey, 54, 212);
   CHECK(greyCutoff > greyPitch + 300, "with Target on CUTOFF the picture should say LFO Osc has no effect (grey %ld, on pitch %ld)",
         greyCutoff, greyPitch);
 
@@ -5421,6 +5435,194 @@ static void testLfoOsc() {
   CHECK(fw::gParams.step(fw::P_LFO_OSC) == fw::LFOOSC_2, "controller 3 at 127 should choose OSC 2");
   CHECK(fw::patchLoad(5), "set-up: the patch should load");
   CHECK(fw::gParams.step(fw::P_LFO_OSC) == fw::LFOOSC_1, "loading the patch should bring back OSC 1");
+}
+
+static void testLayoutB() {
+  section("layout B: Fade, Vel>Cutoff, osc 2's Macro, Unison and Sub tune have knobs, with Vibrato and Fold; LFO Sync is on the Mod page");
+  static const char* const kKnobs[] = {"lfo_fade", "vel_cutoff", "osc2_macro", "unison_detune", "sub_detune", "lfo_vibrato", "osc1_fold"};
+  for (const char* name : kKnobs) {
+    boot(48000);
+    int c = ctl(name), id = fw::controlParam(c);
+    CHECK(fw::controlInfo(c).kind == fw::CK_POT && c < fw::kFirstEncoder, "%s should be a panel knob", name);
+    fw::tick(2000);
+    setPot(name, 1.0);
+    fw::tick(33);
+    CHECK(fw::gParams.val[id] == 4095, "%s at the top should set its value to the top (%d)", name, (int)fw::gParams.val[id]);
+    CHECK(fw::gUi.popupParam() == id, "turning %s should show its value", name);
+    std::vector<uint8_t> top = pictureRows(54, 212);
+    saveFrame((std::string("popup_") + name).c_str());
+    setPot(name, 0.5);  // (not the bottom: Sub tune's beating looks the same either side of the middle)
+    fw::tick(33);
+    CHECK(pictureRows(54, 212) != top, "%s: the picture should follow the knob", name);
+  }
+  bool syncControl = false;
+  for (int c = 0; c < fw::kNumControls; ++c) syncControl = syncControl || !std::strcmp(fw::controlInfo(c).name, "lfo_sync");
+  CHECK(!syncControl, "LFO Sync should no longer have a control of its own");
+  CHECK(fw::controlParam(40) == fw::P_LFO_OSC, "LFO Osc should have LFO Sync's old control number");
+  CHECK(fw::paramForCC(9) == fw::P_LFO_VIBRATO && fw::paramForCC(80) == fw::P_OSC1_FOLD, "Vibrato is controller 9 and Fold 80");
+
+  section("layout B: the knobs show their values in the old units");
+  boot(48000);
+  setPot("sub_detune", 0.5);
+  CHECK(std::fabs(fw::gParams.amount(fw::P_SUB_DETUNE)) < 0.5f, "Sub tune in the middle should be in tune (%.2f cents)", fw::gParams.amount(fw::P_SUB_DETUNE));
+  setPot("sub_detune", 0.0);
+  CHECK(std::fabs(fw::gParams.amount(fw::P_SUB_DETUNE) + 25.0f) < 0.01f, "Sub tune at the bottom should be -25 cents");
+  setPot("unison_detune", 1.0);
+  CHECK(std::fabs(fw::gParams.amount(fw::P_UNI_DETUNE) - 50.0f) < 0.01f, "Unison at the top should be 50 cents");
+  CHECK(std::fabs(fw::gParams.amount(fw::P_BEND_RANGE) - 2.0f) < 0.01f, "a stepped value reads in its units too (bend %.1f)", fw::gParams.amount(fw::P_BEND_RANGE));
+
+  section("Vibrato: a second LFO depth, always on the pitch of both oscillators, whatever Target and Osc say");
+  auto swing = [](int osc, double vib, int dest, int lfoOsc) {
+    boot(48000);
+    cleanTone(fw::WAVE_SIN);
+    setSel("osc2_wave", fw::WAVE_SIN);
+    setSel("osc2_octave", 2);
+    setPot("mix_osc1", osc == 0 ? 1.0 : 0.0);
+    setPot("mix_osc2", osc == 1 ? 1.0 : 0.0);
+    setSel("lfo_destination", dest);
+    setSel("lfo_osc", lfoOsc);
+    setPot("lfo_depth", 0.0);
+    setPot("lfo_rate", 0.35);  // about half a cycle a second
+    setPot("voice_drift", 0.0);
+    setPot("lfo_vibrato", vib);
+    renderNew(1.0);
+    midi({0x90, 69, 100});
+    std::vector<float> x = renderNew(3.0);
+    double lo = 1e9, hi = 0;
+    for (double t = 0.2; t + 0.05 <= 3.0; t += 0.05) {
+      double hz = measureFreq(x, (size_t)(t * gSr), (size_t)((t + 0.05) * gSr));
+      lo = std::min(lo, hz);
+      hi = std::max(hi, hz);
+    }
+    return 1200.0 * std::log2(hi / lo);
+  };
+  double still = swing(0, 0.0, fw::LFO_PITCH, fw::LFOOSC_BOTH);
+  CHECK(still < 3.0, "Vibrato at zero (and depth at zero) should leave the pitch alone (%.1f cents)", still);
+  double one = swing(0, 1.0, fw::LFO_CUTOFF, fw::LFOOSC_2);
+  CHECK(one > 300.0 && one < 420.0, "full Vibrato should swing oscillator 1 two semitones each way, with Target on CUTOFF and Osc on 2 (%.0f cents)", one);
+  double two = swing(1, 1.0, fw::LFO_AMP, fw::LFOOSC_1);
+  CHECK(two > 300.0 && two < 420.0, "and oscillator 2 too, with Osc on 1 (%.0f cents)", two);
+  double half = swing(0, 0.5, fw::LFO_PITCH, fw::LFOOSC_BOTH);
+  CHECK(half > 60.0 && half < 140.0, "half way, a quarter of the swing (%.0f cents)", half);
+
+  section("Fold: a wavefolder on oscillator 1 only, brighter the further it is turned");
+  auto folded = [](int osc, double fold) {
+    boot(48000);
+    cleanTone(fw::WAVE_SIN);
+    setSel("osc2_wave", fw::WAVE_SIN);
+    setPot("mix_osc1", osc == 0 ? 1.0 : 0.0);
+    setPot("mix_osc2", osc == 1 ? 1.0 : 0.0);
+    setPot("osc1_fold", fold);
+    renderNew(1.0);
+    midi({0x90, 57, 100});
+    return renderNew(1.2);
+  };
+  std::vector<float> plain = folded(0, 0.0), some = folded(0, 0.4), deep = folded(0, 1.0);
+  double tp = topShareDb(plain, 1000), ts = topShareDb(some, 1000), td = topShareDb(deep, 1000);
+  CHECK(ts > tp + 10 && td > ts, "folding should add overtones, more the further it goes (%.1f, %.1f, %.1f dB above 1 kHz)", tp, ts, td);
+  double peak = 0;
+  for (float v : deep) peak = std::max(peak, (double)std::fabs(v));
+  CHECK(peak < 1.0, "a folded wave should stay inside full scale (%.3f)", peak);
+  CHECK(folded(1, 0.0) == folded(1, 1.0), "Fold should leave oscillator 2 untouched, bit for bit");
+
+  section("layout B: state saved before it loads with the five values where they were, and LFO Osc's control live");
+  {
+    const int oldCount = fw::P_LFO_OSC + 1;  // the parameters that build had
+    std::vector<uint8_t> blob = {'S', 'Y', 'N', 'T', 6, (uint8_t)oldCount};
+    auto oldValue = [](int i) -> uint16_t {
+      switch (i) {
+        case fw::P_LFO_FADE: return 50;      // of 0..100
+        case fw::P_VEL_CUTOFF: return 100;
+        case fw::P_OSC2_MACRO: return 20;
+        case fw::P_UNI_DETUNE: return 50;    // cents, of 0..50
+        case fw::P_SUB_DETUNE: return 0;     // -25 cents
+        case fw::P_LFO_SYNC: return fw::LFOSYNC_KEY;
+        case fw::P_LFO_OSC: return fw::LFOOSC_2;
+        case fw::P_CUTOFF: return 1234;
+        default: return oldDefault(i);
+      }
+    };
+    uint16_t sum = 0;
+    for (int i = 0; i < oldCount; ++i) {
+      uint16_t v = oldValue(i);
+      blob.push_back((uint8_t)(v & 0xFF));
+      blob.push_back((uint8_t)(v >> 8));
+      sum = (uint16_t)(sum * 31u + v + 1u);
+    }
+    size_t extAt = blob.size();
+    for (int i = 0; i < fw::kDrawPoints; ++i) blob.push_back((uint8_t)(int8_t)(i * 10 - 80));
+    const int oldPanel = 44;
+    blob.push_back((uint8_t)oldPanel);
+    for (int c = 0; c < oldPanel; ++c) {
+      int id = c == 40 ? (int)fw::P_LFO_SYNC : (int)fw::kPanelParams[c];  // that build's control order
+      uint16_t v = oldValue(id), phys = v;
+      uint8_t flags = 0;
+      if (c == 40) {
+        phys = fw::LFOSYNC_FREE;  // LFO Sync's selector was left away from a loaded patch's KEY
+        flags = 1;                // following
+      }
+      for (uint8_t b : {(uint8_t)(phys & 0xFF), (uint8_t)(phys >> 8), (uint8_t)(v & 0xFF), (uint8_t)(v >> 8), flags}) blob.push_back(b);
+    }
+    for (uint8_t b : {(uint8_t)0, (uint8_t)2, (uint8_t)0}) blob.push_back(b);  // no slot, guide on, not edited
+    for (char ch : std::string("PRE B   ")) blob.push_back((uint8_t)ch);
+    for (uint8_t b : {(uint8_t)0, (uint8_t)0}) blob.push_back(b);              // palette, lights
+    for (size_t i = extAt; i < blob.size(); ++i) sum = (uint16_t)(sum * 31u + blob[i] + 1u);
+    blob.push_back((uint8_t)(sum & 0xFF));
+    blob.push_back((uint8_t)(sum >> 8));
+    std::memcpy(gStore, blob.data(), blob.size());
+    gStoreLen = (uint32_t)blob.size();
+    std::memset(gBankLen, 0, sizeof gBankLen);
+    boot(48000, true);
+    CHECK(!std::strcmp(fw::gPatch.name(), "PRE B   "), "set-up: the old state should load (name '%s')", fw::gPatch.name());
+    CHECK(fw::gParams.val[fw::P_CUTOFF] == 1234, "an unchanged value should load as it was");
+    CHECK(fw::gParams.val[fw::P_LFO_FADE] == 2048 && fw::gParams.val[fw::P_VEL_CUTOFF] == 4095 && fw::gParams.val[fw::P_OSC2_MACRO] == 819,
+          "Fade, Vel>Cutoff and Macro should keep their places on the knobs (%d, %d, %d)", (int)fw::gParams.val[fw::P_LFO_FADE],
+          (int)fw::gParams.val[fw::P_VEL_CUTOFF], (int)fw::gParams.val[fw::P_OSC2_MACRO]);
+    CHECK(std::fabs(fw::gParams.amount(fw::P_UNI_DETUNE) - 50.0f) < 0.01f && std::fabs(fw::gParams.amount(fw::P_SUB_DETUNE) + 25.0f) < 0.01f,
+          "Unison and Sub tune should keep their cents");
+    CHECK(fw::gParams.step(fw::P_LFO_SYNC) == fw::LFOSYNC_KEY && fw::gParams.step(fw::P_LFO_OSC) == fw::LFOOSC_2, "LFO Sync and Osc should come back");
+    int osc = ctl("lfo_osc");
+    CHECK(!fw::gPatch.following(osc) && fw::controlGet(osc) == fw::LFOOSC_2, "LFO Osc's selector should start live, not take LFO Sync's old place");
+    int fade = ctl("lfo_fade");
+    CHECK(!fw::gPatch.following(fade) && fw::controlGet(fade) == 2048, "the new Fade knob should start where the old value was, live");
+    CHECK(fw::gDraw.point(3) == 3 * 10 - 80, "and the drawing should come back");
+  }
+
+  section("layout B: a patch saved before it (version 3) loads with the five values converted");
+  {
+    const int oldCount = fw::P_LFO_OSC + 1;
+    uint8_t blob[fw::kPatchSize] = {'P', 'A', 'T', 3, (uint8_t)oldCount, 'O', 'L', 'D', ' ', 'V', '3', ' ', ' '};
+    uint16_t sum = 0;
+    for (int i = 0; i < fw::kPatchNameLen; ++i) sum = (uint16_t)(sum * 31u + blob[5 + i] + 1u);
+    for (int i = 0; i < oldCount; ++i) {
+      uint16_t v = oldDefault(i);
+      if (i == fw::P_LFO_FADE) v = 50;
+      if (i == fw::P_SUB_DETUNE) v = 50;  // +25 cents
+      if (i == fw::P_UNI_DETUNE) v = 0;
+      blob[13 + i * 2] = (uint8_t)(v & 0xFF);
+      blob[14 + i * 2] = (uint8_t)(v >> 8);
+      sum = (uint16_t)(sum * 31u + v + 1u);
+    }
+    int at = 13 + oldCount * 2;
+    for (int i = 0; i < fw::kPatchDrawBytes; ++i) {
+      blob[at + i] = 0;
+      sum = (uint16_t)(sum * 31u + 1u);
+    }
+    blob[at + fw::kPatchDrawBytes] = (uint8_t)(sum & 0xFF);
+    blob[at + fw::kPatchDrawBytes + 1] = (uint8_t)(sum >> 8);
+    boot(48000);
+    std::memcpy(gBank[6], blob, at + fw::kPatchDrawBytes + 2);
+    gBankLen[6] = at + fw::kPatchDrawBytes + 2;
+    setPot("osc1_fold", 0.8);
+    setPot("lfo_vibrato", 0.8);
+    CHECK(fw::patchLoad(6), "set-up: the version 3 patch should load");
+    CHECK(fw::gParams.val[fw::P_LFO_FADE] == 2048 && fw::gParams.val[fw::P_UNI_DETUNE] == 0 && fw::gParams.val[fw::P_SUB_DETUNE] == 4095,
+          "its Fade, Unison and Sub tune should be converted (%d, %d, %d)", (int)fw::gParams.val[fw::P_LFO_FADE], (int)fw::gParams.val[fw::P_UNI_DETUNE],
+          (int)fw::gParams.val[fw::P_SUB_DETUNE]);
+    CHECK(fw::gParams.val[fw::P_LFO_VIBRATO] == 0 && fw::gParams.val[fw::P_OSC1_FOLD] == 0, "Vibrato and Fold, which it lacks, should be off");
+    fw::gPatch.save(7);
+    CHECK(gBankLen[7] > 4 && gBank[7][3] == 4, "patches are saved as version 4 now");
+  }
 }
 
 int main(int argc, char** argv) {
@@ -5468,6 +5670,7 @@ int main(int argc, char** argv) {
   testWaveShapes();
   testDetuneHz();
   testLfoOsc();
+  testLayoutB();
   testLfoShapes();
   testFilterControls();
   testArpAndHold();

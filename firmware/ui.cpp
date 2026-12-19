@@ -29,9 +29,10 @@ const Page kPages[MB_COUNT][kMaxPages] = {
     /* FX 1   */ {{"DELAY", {P_DLY_TIME, P_DLY_TONE, P_DLY_FDBK, P_DLY_MIX}}, {nullptr, {}}},
     /* FX 2   */ {{"COMPRESSOR + REVERB", {P_COMPRESS, P_RVB_SIZE, P_RVB_TONE, P_RVB_MIX}},
                   {"VOCODER", {P_VOCODER, P_VOC_FORMANT, P_VOC_CONSONANTS, P_VOC_SMOOTH}}},
-    /* MOD    */ {{"MOD", {P_LFO_FADE, P_VEL_CUTOFF, P_FENV_PITCH, P_DUCK}}, {"LFO", {P_LFO_OSC, kNone, kNone, kNone}}},
-    /* ENGINE */ {{"VOICE", {P_UNI_DETUNE, P_SUB_DETUNE, P_BEND_RANGE, P_FILT_SLOPE}},
-                  {"OSC ENGINES", {P_OSC1_COLOR, P_DETUNE_MODE, P_OSC2_MACRO, P_OSC2_COLOR}},
+    // (Fade, Vel>Cutoff, Unison, Sub tune and osc 2's Macro were here until layout B gave them knobs.)
+    /* MOD    */ {{"MOD", {P_LFO_SYNC, kNone, P_FENV_PITCH, P_DUCK}}, {nullptr, {}}},
+    /* ENGINE */ {{"VOICE", {P_BEND_RANGE, P_FILT_SLOPE, kNone, kNone}},
+                  {"OSC ENGINES", {P_OSC1_COLOR, P_DETUNE_MODE, kNone, P_OSC2_COLOR}},
                   // The DRAW page edits the patch's drawing: handled by drawTurn and drawPush.
                   {"DRAW", {kNone, kNone, kNone, kNone}}},
     // The Patch pages have actions, not parameters: they are handled by patchTurn and patchPush.
@@ -59,7 +60,7 @@ int pageCount(int mode) {
 // Which oscillator a parameter belongs to (0 or 1), or -1.
 int oscOf(int id) {
   switch (id) {
-    case P_OSC1_WAVE: case P_OSC1_OCTAVE: case P_OSC1_MACRO: case P_OSC1_COLOR: case P_OSC1_ENGINE: return 0;
+    case P_OSC1_WAVE: case P_OSC1_OCTAVE: case P_OSC1_MACRO: case P_OSC1_COLOR: case P_OSC1_ENGINE: case P_OSC1_FOLD: return 0;
     case P_OSC2_WAVE: case P_OSC2_OCTAVE: case P_OSC2_DETUNE: case P_OSC2_MACRO: case P_OSC2_COLOR: case P_OSC2_ENGINE: return 1;
     default: return -1;
   }
@@ -144,6 +145,7 @@ void formatParam(int id, Str& s) {
   const ParamDef& d = kParams[id];
   float n = gParams.norm(id);
   int st = gParams.step(id);
+  int whole = (int)floorf_(gParams.amount(id) + 0.5f);  // U_INT_*: in its own units, to the nearest one
   int osc = oscOf(id);
   int engine = osc >= 0 ? engineOf(osc) : ENG_VA;
   if (id == P_OSC1_WAVE || id == P_OSC2_WAVE) {  // the stops mean something else under each engine
@@ -158,13 +160,18 @@ void formatParam(int id, Str& s) {
     s.add('%');
     return;
   }
+  if (id == P_LFO_VIBRATO) {  // how far the pitch swings each way
+    s.addInt((int)(n * n * 200.0f + 0.5f));
+    s.add(" ct");
+    return;
+  }
   switch (d.unit) {
     case U_STEP: s.add(d.labels[st]); break;
     case U_INT_PERCENT:
       s.addInt((int)(gParams.frac(id) * 100.0f + 0.5f));
       s.add('%');
       break;
-    case U_INT_PLAIN: s.addInt(st + d.intMin); break;
+    case U_INT_PLAIN: s.addInt(whole); break;
     case U_BPM:
       s.addInt((int)mapTempoBpm(n));
       s.add(" BPM");
@@ -231,11 +238,11 @@ void formatParam(int id, Str& s) {
       break;
     }
     case U_INT_CENTS:
-      s.addInt(st + d.intMin);
+      s.addInt(whole);
       s.add(" ct");
       break;
     case U_INT_SEMI:
-      s.addInt(st + d.intMin);
+      s.addInt(whole);
       s.add(" st");
       break;
     default:
@@ -439,7 +446,7 @@ float oscRatio() {
 
 // One point of an oscillator's wave as it is set now, whichever engine it
 // runs. `ph` counts cycles; a pluck is one event spread over 0..1.
-float oscShape(int osc, float ph) {
+float oscShapeRaw(int osc, float ph) {
   int engine = engineOf(osc);
   int wave = waveOf(osc);
   float macro = osc == 0 ? gParams.norm(P_OSC1_MACRO) : gParams.frac(P_OSC2_MACRO);
@@ -492,6 +499,13 @@ float oscShape(int osc, float ph) {
       }
     }
   }
+}
+
+// The same, through oscillator 1's Fold as the engine folds it.
+float oscShape(int osc, float ph) {
+  float v = oscShapeRaw(osc, ph);
+  float fold = osc == 0 ? gParams.norm(P_OSC1_FOLD) : 0.0f;
+  return fold > 1e-4f ? foldWave(v, 1.0f + 4.0f * fold) : v;
 }
 
 // Plots `fn(cycles)` across a box: `span` cycles from left to right.
@@ -817,23 +831,28 @@ void drawAdsr(int firstParam, int selected) {
 // LFO: its shape, with more cycles as the rate goes up and its height
 // following the depth. The dim copy is the shape at full depth, so Shape
 // and Rate still show while Depth is at zero.
-void drawLfo() {
+// The LFO's shape as the pictures draw it, `t` cycles along.
+float lfoShapeAt(int shape, float t) {
   static const float kRandom[8] = {0.3f, -0.7f, 0.9f, -0.2f, 0.6f, -0.9f, 0.1f, -0.5f};
+  float ph = frac01(t);
+  switch (shape) {
+    case LFOS_SINE: return tabRead(gSine, ph);
+    case LFOS_TRI: return 1.0f - 4.0f * absf(ph - 0.5f);
+    case LFOS_SAW: return 1.0f - 2.0f * ph;
+    case LFOS_SQUARE: return ph < 0.5f ? 1.0f : -1.0f;
+    default: return kRandom[(int)(t * 2.0f) & 7];
+  }
+}
+
+float lfoPictureCycles() { return 0.5f * exp2f_(gParams.norm(P_LFO_RATE) * 5.0f); }  // half a cycle at the slowest, sixteen at the fastest
+
+void drawLfo() {
   int shape = gParams.step(P_LFO_SHAPE);
   const Box b = {10, 62, 300, 124};
   midLine(b);
-  float cycles = 0.5f * exp2f_(gParams.norm(P_LFO_RATE) * 5.0f);  // half a cycle at the slowest, sixteen at the fastest
+  float cycles = lfoPictureCycles();
   float depth = gParams.norm(P_LFO_DEPTH);
-  auto wave = [shape](float t) {
-    float ph = frac01(t);
-    switch (shape) {
-      case LFOS_SINE: return tabRead(gSine, ph);
-      case LFOS_TRI: return 1.0f - 4.0f * absf(ph - 0.5f);
-      case LFOS_SAW: return 1.0f - 2.0f * ph;
-      case LFOS_SQUARE: return ph < 0.5f ? 1.0f : -1.0f;
-      default: return kRandom[(int)(t * 2.0f) & 7];
-    }
-  };
+  auto wave = [shape](float t) { return lfoShapeAt(shape, t); };
   if (depth < 0.98f) plotWave(b, cycles, kLineDim, wave);
   plotWave(b, cycles, kLine, wave, depth);
   Str s;
@@ -848,6 +867,27 @@ void drawLfo() {
   Str r;
   formatParam(P_LFO_RATE, r);
   gfxTextRight(312, 200, r.b, kGrey, 2);
+}
+
+// Vibrato: the same LFO, always on the pitch of both oscillators, whatever
+// Target and Osc say. Its height is the pitch swing against the most it can
+// be (two semitones each way); the dim copy is that most.
+void drawVibrato(const Box& b = {10, 62, 300, 124}) {
+  int shape = gParams.step(P_LFO_SHAPE);
+  midLine(b);
+  float cycles = lfoPictureCycles();
+  float v = gParams.norm(P_LFO_VIBRATO);
+  auto wave = [shape](float t) { return lfoShapeAt(shape, t); };
+  if (v * v < 0.98f) plotWave(b, cycles, kLineDim, wave);
+  plotWave(b, cycles, kLine, wave, v * v);
+  if (v < 0.01f) hint(b.y + 2, "VIBRATO IS OFF");
+  int below = b.y + b.h + 14;
+  if (below < 220) {
+    gfxText(b.x - 2, below, "PITCH, BOTH OSCS", kGrey, 2);
+    Str r;
+    formatParam(P_LFO_RATE, r);
+    gfxTextRight(b.x + b.w + 2, below, r.b, kGrey, 2);
+  }
 }
 
 // Glide: the pitch from one key to the next. The longer the glide, the longer the slope.
@@ -874,7 +914,7 @@ void drawVoiceMode() {
   int mode = gParams.step(P_VOICE_MODE);
   static const int kKeyX[3] = {30, 110, 190};
   static const int kKeyY[3] = {150, 118, 86};
-  int fan = 2 + gParams.step(P_UNI_DETUNE) / 8;  // unison: how far the eight voices are spread
+  int fan = 2 + (int)gParams.amount(P_UNI_DETUNE) / 8;  // unison: how far the eight voices are spread
   for (int k = 0; k < 3; ++k) {
     gfxVLine(kKeyX[k], 62, 110, kGrid);
     int xEnd = mode == MODE_POLY || k == 2 ? 306 : kKeyX[k + 1];  // in mono and unison the next key takes over
@@ -989,7 +1029,7 @@ void drawArp(int id, const Box& b = kPic) {
 // Unison detune: the eight voices fanning apart.
 void drawUnison(const Box& b) {
   static const float kOff[kNumVoices] = {-1.0f, 1.0f, -0.71f, 0.71f, -0.43f, 0.43f, -0.14f, 0.14f};
-  float spread = (float)gParams.step(P_UNI_DETUNE) / 50.0f;
+  float spread = gParams.amount(P_UNI_DETUNE) / 50.0f;
   int mid = b.y + b.h / 2;
   for (int v = 0; v < kNumVoices; ++v)
     gfxPlotLine(b.x + 20, mid, b.x + b.w - 4, mid - (int)(kOff[v] * spread * (float)(b.h / 2 - 4)), v < 2 ? kLine : kLineDim);
@@ -1006,7 +1046,7 @@ void drawSub(const Box& b) {
 
 // Sub detune: the beating it makes against oscillator 1.
 void drawSubDetune(const Box& b) {
-  drawBeats((float)(gParams.step(P_SUB_DETUNE) + kParams[P_SUB_DETUNE].intMin), "SUB IS IN TUNE", b);
+  drawBeats(gParams.amount(P_SUB_DETUNE), "SUB IS IN TUNE", b);
 }
 
 // Compressor: what comes out (up) against what goes in (across). The dim
@@ -1934,7 +1974,7 @@ void Ui::drawParamPopup(int id) {
 
   switch (id) {
     // ---- oscillators ----
-    case P_OSC1_WAVE: case P_OSC1_OCTAVE: case P_OSC1_MACRO: case P_OSC1_COLOR: case P_OSC1_ENGINE:
+    case P_OSC1_WAVE: case P_OSC1_OCTAVE: case P_OSC1_MACRO: case P_OSC1_COLOR: case P_OSC1_ENGINE: case P_OSC1_FOLD:
       drawOscWave(0);
       drawFlatHint(0, kPic);
       return;
@@ -1947,6 +1987,8 @@ void Ui::drawParamPopup(int id) {
     case P_SUB_OCTAVE: drawSub(kPic); return;
     case P_LFO_SYNC: drawLfoSync(kPic); return;
     case P_LFO_OSC: drawLfoOsc(kPic); return;
+    case P_LFO_FADE: drawLfoFade(kPic); return;
+    case P_LFO_VIBRATO: drawVibrato(); return;
     case P_CHORUS: case P_CHORUS_TYPE: drawChorus(kPic); return;
     case P_XMOD: drawXmod(); return;
     case P_SYNC: drawSync(); return;

@@ -14,7 +14,7 @@ const { chromium } = require('playwright');
 const siteDir = path.resolve(process.argv[2] || 'build/site');
 const shotDir = path.resolve(process.argv[3] || 'build/out');
 // The layout file the page draws: positions and sizes below are checked against it.
-const layout = JSON.parse(await readFile(path.join(siteDir, 'layouts/a3.json'), 'utf8'));
+const layout = JSON.parse(await readFile(path.join(siteDir, 'layouts/synth.json'), 'utf8'));
 const PANEL_MM = layout.panel.width;
 
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.wasm': 'application/wasm' };
@@ -168,14 +168,15 @@ const ACCENT = [0xff, 0x6a, 0x1f], LINE = [0xff, 0xb0, 0x00], INK = [0xff, 0xe9,
 
 try {
   await mkdir(shotDir, { recursive: true });
-  const context = await browser.newContext({ viewport: { width: 1500, height: 900 } });
+  // tall enough that layout B's whole panel fits at the full width (the page shrinks it to fit a shorter window)
+  const context = await browser.newContext({ viewport: { width: 1500, height: 1400 } });
 
   // ------------------------------------------------------------------ AC1
   section('AC1  the panel is drawn from the layout file');
   {
     const { page, errors } = await open(context, { start: false });
     const count = (sel) => page.locator(sel).count();
-    check(await count('#panel .ctl.knob') === 17, '17 knobs', String(await count('#panel .ctl.knob')));
+    check(await count('#panel .ctl.knob') === 24, '24 knobs', String(await count('#panel .ctl.knob')));
     check(await count('#panel .ctl.selector') === 12, '12 rotary selectors', String(await count('#panel .ctl.selector')));
     check(await count('#panel .ctl.toggle') === 2, '2 lever switches', String(await count('#panel .ctl.toggle')));
     check(await count('#panel .ctl') === layout.controls.length, 'one drawn control for every entry in the layout file');
@@ -183,6 +184,13 @@ try {
     check(await count('#panel .ctl.encoder') === 4, '4 push-encoders', String(await count('#panel .ctl.encoder')));
     check(await count('#panel .ctl.button') === 9, '9 buttons', String(await count('#panel .ctl.button')));
     check(await count('#rear .ctl.knob') === 1, 'rear-panel volume knob');
+    // in a laptop-sized window the panel shrinks so all of it shows (three rows are tall)
+    await page.setViewportSize({ width: 1500, height: 900 });
+    await sleep(200);
+    const pb = await page.locator('#panel').boundingBox(), sb = await page.locator('#stage').boundingBox();
+    check(pb.y + pb.height <= sb.y + sb.height + 1, 'in a shorter window the whole panel shows without scrolling', `panel ends at ${Math.round(pb.y + pb.height)}, the window's panel area at ${Math.round(sb.y + sb.height)}`);
+    await page.setViewportSize({ width: 1500, height: 1400 });
+    await sleep(200);
 
     // the display sits where the layout says, at 4:3
     const lcd = await page.locator('#lcd').boundingBox(), panel = await page.locator('#panel').boundingBox();
@@ -212,20 +220,26 @@ try {
           if (Math.abs(f.x - r.x) < 18 && Math.abs(f.y - r.y) < f.travel / 2 + 12) tight.push(`${f.id}/${r.id} too close`);
       check(tight.length === 0, `knob, selector, encoder and switch centres at least ${minKnob} mm apart; faders at least ${minFader} mm`, tight.join(', '));
 
-      // The sections sit on a grid: the same columns in every row, every section in a row the
-      // same height (the rows may differ: faders need a taller row than knobs), one gap throughout.
+      // The sections sit on a grid: every section in a row the same height (the rows may differ:
+      // faders need a taller row than knobs), rows of one height on the same columns, every row
+      // sharing the outer edges and the right-hand column, one gap throughout.
       const rows = new Map();
       for (const sec of layout.sections) {
         if (!rows.has(sec.y)) rows.set(sec.y, []);
         rows.get(sec.y).push(sec);
       }
-      const edges = [...rows.values()].map((r) => r.sort((p, q) => p.x - q.x).flatMap((sec) => [sec.x, sec.x + sec.w]).join(' '));
-      check(rows.size === 2 && new Set(edges).size === 1, 'every upright edge of a section in one row lines up with one in the other', edges.join(' | '));
+      for (const r of rows.values()) r.sort((p, q) => p.x - q.x);
+      const edgesOf = (r) => r.flatMap((sec) => [sec.x, sec.x + sec.w]).join(' ');
+      const byHeight = new Map();
+      for (const r of rows.values()) byHeight.set(r[0].h, [...(byHeight.get(r[0].h) || []), edgesOf(r)]);
+      const outer = new Set([...rows.values()].map((r) => `${r[0].x} ${r[r.length - 1].x} ${r[r.length - 1].x + r[r.length - 1].w}`));
+      check([...byHeight.values()].every((e) => new Set(e).size === 1) && outer.size === 1,
+        'rows of one height share every column; all rows share the outer edges and the right-hand column', [...rows.values()].map(edgesOf).join(' | '));
       check([...rows.values()].every((r) => new Set(r.map((sec) => sec.h)).size === 1), 'the sections in each row are the same height');
       const gaps = new Set();
-      for (const r of rows.values()) for (let k = 1; k < r.length; k++) gaps.add(r[k].x - (r[k - 1].x + r[k - 1].w));
+      for (const r of rows.values()) for (let k = 1; k < r.length; k++) gaps.add(+(r[k].x - (r[k - 1].x + r[k - 1].w)).toFixed(3));
       const ys = [...rows.keys()].sort((p, q) => p - q);
-      gaps.add(ys[1] - (ys[0] + rows.get(ys[0])[0].h));
+      for (let k = 1; k < ys.length; k++) gaps.add(+(ys[k] - (ys[k - 1] + rows.get(ys[k - 1])[0].h)).toFixed(3));
       check(gaps.size === 1, 'the gap between neighbouring sections is the same everywhere, across and down', [...gaps].join(', '));
       const first = [...rows.values()][0];
       check(first[0].x === layout.panel.width - (first[first.length - 1].x + first[first.length - 1].w), 'the margin is the same at both ends of the panel');
@@ -266,7 +280,7 @@ try {
     // the overlap check must be able to fail: push one knob's label onto its neighbour
     const broken = await open(context, {
       start: false,
-      tweak: (p) => p.route('**/layouts/a3.json', async (route) => {
+      tweak: (p) => p.route('**/layouts/synth.json', async (route) => {
         const res = await route.fetch();
         const json = await res.json();
         // put it 6 mm from its neighbour, wherever the layout has them: the caps must overlap
@@ -284,7 +298,7 @@ try {
     // and pictograms count as lettering: push a Wave selector, which has them, onto its Octave neighbour
     const brokenPicto = await open(context, {
       start: false,
-      tweak: (p) => p.route('**/layouts/a3.json', async (route) => {
+      tweak: (p) => p.route('**/layouts/synth.json', async (route) => {
         const res = await route.fetch();
         const json = await res.json();
         json.controls.find((c) => c.id === 'osc1_wave').x += 16;
@@ -300,7 +314,7 @@ try {
     // change one position in the layout file only: the control moves
     const moved = await open(context, {
       start: false,
-      tweak: (p) => p.route('**/layouts/a3.json', async (route) => {
+      tweak: (p) => p.route('**/layouts/synth.json', async (route) => {
         const res = await route.fetch();
         const json = await res.json();
         json.controls.find((c) => c.id === 'osc1_macro').x = 70;
@@ -319,7 +333,7 @@ try {
   {
     const problems = await page.evaluate(() => window.__synth.problems);
     check(problems.length === 0, 'every layout control exists in the firmware and the reverse', problems.join(' | '));
-    check((await page.evaluate(() => window.__synth.firmwareControls().length)) === 57, '57 firmware controls');
+    check((await page.evaluate(() => window.__synth.firmwareControls().length)) === 64, '64 firmware controls');
     const f0 = await page.evaluate(() => window.__synth.frames);
     await sleep(500);
     const f1 = await page.evaluate(() => window.__synth.frames);
@@ -403,19 +417,19 @@ try {
     await page.mouse.click(sw.x, sw.y);
     check(await pos(page, 'osc_sync') === 1, 'Sync switch: a tap flips it on', String(await pos(page, 'osc_sync')));
     {
-      // the LFO's Sync selector: Free, Key, Voice
+      // the LFO's Osc selector: 1, Both, 2
       const stop3 = async (name) => {
-        const box = await page.locator('[data-id="lfo_sync"] text.stop', { hasText: new RegExp(`^${name}$`) }).boundingBox();
+        const box = await page.locator('[data-id="lfo_osc"] text.stop', { hasText: new RegExp(`^${name}$`) }).boundingBox();
         await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
         await sleep(200);
       };
-      await stop3('VOICE');
-      check(await pos(page, 'lfo_sync') === 2, 'LFO Sync selector: three stops, turned to VOICE', String(await pos(page, 'lfo_sync')));
+      await stop3('2');
+      check(await pos(page, 'lfo_osc') === 2, 'LFO Osc selector: three stops, turned to 2', String(await pos(page, 'lfo_osc')));
       check(await lcdCount(page, INK, 0, 44) > 60, 'and the display names the setting');
-      await stop3('KEY');
-      check(await pos(page, 'lfo_sync') === 1, 'then to KEY', String(await pos(page, 'lfo_sync')));
-      await stop3('FREE');
-      check(await pos(page, 'lfo_sync') === 0, 'and back to FREE', String(await pos(page, 'lfo_sync')));
+      await stop3('1');
+      check(await pos(page, 'lfo_osc') === 0, 'then to 1', String(await pos(page, 'lfo_osc')));
+      await stop3('BOTH');
+      check(await pos(page, 'lfo_osc') === 1, 'and back to BOTH', String(await pos(page, 'lfo_osc')));
     }
     check(await page.locator('[data-id="osc_sync"]').evaluate((e) => e.classList.contains('lit')), 'Sync switch shows it is on');
     await page.mouse.click(sw.x, sw.y);
@@ -643,7 +657,7 @@ try {
     const labelled = layout.controls.filter((d) => ['knob', 'fader', 'selector', 'toggle'].includes(d.type)).map((d) => d.id);
     const offs = [];
     for (const id of labelled) if (await led(page, id) !== IDLE) offs.push(id);
-    check(labelled.length === 43 && offs.length === 0, 'after Manual every label light is plain', offs.join(', '));
+    check(labelled.length === 50 && offs.length === 0, 'after Manual every label light is plain', offs.join(', '));
 
     const saves = await page.evaluate(() => window.__synth.patchSaves);
     await drag(page, 'enc1', -24);                      // two clicks: slot 3
@@ -881,7 +895,7 @@ try {
   section('AC11  positions and encoder values survive a reload');
   {
     await press(page, 'btn_engine');
-    await drag(page, 'enc3', -40);                      // bend range up
+    await drag(page, 'enc1', -40);                      // bend range up
     await press(page, 'btn_engine');
     const saves = await page.evaluate(() => window.__synth.saves);
     await page.waitForFunction((s) => window.__synth.saves > s, saves, { timeout: 5000 }).catch(() => {});
@@ -890,13 +904,13 @@ try {
     const want = {};
     for (const id of ids) want[id] = await pos(page, id);
     const blob = await page.evaluate(() => localStorage.getItem('synth.state.v1'));
-    check(ids.length === 44 && blob && blob.length > 50, 'state is stored for the next visit');
+    check(ids.length === 51 && blob && blob.length > 50, 'state is stored for the next visit');
     await page.close();
 
     const again = await open(context);
     let wrong = [];
     for (const id of ids) if (await pos(again.page, id) !== want[id]) wrong.push(id);
-    check(wrong.length === 0, 'all 44 controls are where they were left', wrong.join(', '));
+    check(wrong.length === 0, 'all 51 controls are where they were left', wrong.join(', '));
     check(want.filter_cutoff > 3000 && want.osc1_wave === 3, 'and those are the moved positions, not defaults');
     check(await again.page.evaluate(() => localStorage.getItem('synth.state.v1')) === blob, 'saved state is unchanged by the reload');
     check(again.errors.length === 0, 'no page errors', again.errors.join(' | '));

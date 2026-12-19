@@ -26,9 +26,9 @@ const server = createServer(async (req, res) => {
   } catch { res.writeHead(404); res.end(); }
 });
 await new Promise((r) => server.listen(0, '127.0.0.1', r));
-const layout = JSON.parse(await readFile(path.join(siteDir, 'layouts/a3.json'), 'utf8'));
+const layout = JSON.parse(await readFile(path.join(siteDir, 'layouts/synth.json'), 'utf8'));
 const browser = await chromium.launch();
-const page = await browser.newPage({ viewport: { width: 1500, height: 900 } });   // the page tests' size
+const page = await browser.newPage({ viewport: { width: 1500, height: 1400 } });   // the page tests' size
 const errors = [];
 page.on('pageerror', (e) => errors.push(String(e)));
 await page.goto(`http://127.0.0.1:${server.address().port}/`);

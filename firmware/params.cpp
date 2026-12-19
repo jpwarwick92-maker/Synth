@@ -42,7 +42,8 @@ const char* const kEngineWaveLabels[ENG_COUNT][WAVE_COUNT] = {
 };
 
 // Control order. The first 32 are as in the first build; later panel
-// controls follow in the order they were added.
+// controls follow in the order they were added. With layout B, LFO Osc took
+// LFO Sync's place (Sync went to the Mod page) and the last seven were added.
 const uint8_t kPanelParams[kPanelCount] = {
     P_OSC1_WAVE, P_OSC1_OCTAVE, P_OSC1_MACRO, P_OSC2_WAVE, P_OSC2_OCTAVE, P_OSC2_DETUNE,
     P_MIX_OSC1, P_MIX_OSC2, P_MIX_SUB, P_MIX_NOISE,
@@ -53,7 +54,8 @@ const uint8_t kPanelParams[kPanelCount] = {
     P_VOLUME,
     P_ARP_MODE, P_ARP_OCTAVES, P_ARP_TEMPO, P_ARP_GATE,
     P_DRIFT, P_SPREAD, P_XMOD, P_SYNC,
-    P_LFO_SYNC, P_CHORUS, P_CHORUS_TYPE, P_SUB_OCTAVE,
+    P_LFO_OSC, P_CHORUS, P_CHORUS_TYPE, P_SUB_OCTAVE,
+    P_LFO_FADE, P_SUB_DETUNE, P_OSC2_MACRO, P_UNI_DETUNE, P_VEL_CUTOFF, P_LFO_VIBRATO, P_OSC1_FOLD,
 };
 
 bool isPanelParam(int id) {
@@ -67,7 +69,8 @@ const char* const kLfoShapeNames[LFOS_COUNT] = {"SINE", "TRI", "SAW", "SQUARE", 
 // Controller numbers: the usual MIDI number where one exists (1 mod wheel
 // and 64 sustain are handled separately), otherwise from the unassigned
 // ranges 14-31, 46-63, 85-90 and 102-119 (all of which are now taken), then 3,
-// another number the MIDI standard leaves undefined. Hold is 69, the standard "hold 2".
+// another number the MIDI standard leaves undefined, then 9, the last of those, and 80, the
+// first "general purpose" number. Hold is 69, the standard "hold 2".
 const ParamDef kParams[P_COUNT] = {
     // key            name          section     kind     steps def        cc   unit          labels         intMin
     {"osc1_wave",     "WAVE",       SEC_OSC1,   PK_STEP, 6,    0,         20,  U_STEP,       kWaveLabels,   0},
@@ -102,8 +105,8 @@ const ParamDef kParams[P_COUNT] = {
     {"lfo_shape",     "SHAPE",      SEC_LFO,    PK_STEP, 5,    0,         108, U_STEP,       kLfoShapeNames, 0},
     {"lfo_destination", "DESTINATION", SEC_LFO, PK_STEP, 4,    0,         109, U_STEP,       kDestLabels,   0},
     {"volume",        "VOLUME",     SEC_OUTPUT, PK_POT,  0,    pot(0.75f), 7,  U_PERCENT,    nullptr,       0},
-    {"unison_detune", "UNI DETUNE", SEC_ENGINE, PK_STEP, 51,   15,        110, U_INT_CENTS,  nullptr,       0},
-    {"sub_pitch",     "SUB PITCH",  SEC_MIXER,  PK_STEP, 4,    1,         111, U_STEP,       kSubLabels,    0},
+    {"unison_detune", "UNISON",     SEC_VOICE,  PK_POT,  51,   pot(0.3f), 110, U_INT_CENTS,  nullptr,       0},
+    {"sub_pitch",     "SUB PITCH",  SEC_OSC1,   PK_STEP, 4,    1,         111, U_STEP,       kSubLabels,    0},
     {"bend_range",    "BEND RANGE", SEC_ENGINE, PK_STEP, 12,   1,         112, U_INT_SEMI,   nullptr,       1},
     {"filter_slope",  "FILT SLOPE", SEC_ENGINE, PK_STEP, 3,    1,         113, U_STEP,       kSlopeLabels,  0},
     {"delay_time",    "TIME",       SEC_FX1,    PK_STEP, 101,  55,        46,  U_DLY_TIME,   nullptr,       0},
@@ -114,16 +117,16 @@ const ParamDef kParams[P_COUNT] = {
     {"reverb_size",   "RVB SIZE",   SEC_FX2,    PK_STEP, 101,  50,        51,  U_RVB_TIME,   nullptr,       0},
     {"reverb_tone",   "RVB TONE",   SEC_FX2,    PK_STEP, 101,  50,        52,  U_INT_PERCENT, nullptr,      0},
     {"reverb_mix",    "RVB MIX",    SEC_FX2,    PK_STEP, 101,  0,         53,  U_INT_PERCENT, nullptr,      0},
-    {"lfo_fade",      "LFO FADE",   SEC_MOD,    PK_STEP, 101,  0,         54,  U_FADE_TIME,  nullptr,       0},
-    {"vel_cutoff",    "VEL>CUTOFF", SEC_MOD,    PK_STEP, 101,  0,         55,  U_INT_PERCENT, nullptr,      0},
+    {"lfo_fade",      "FADE",       SEC_LFO,    PK_POT,  0,    pot(0.0f), 54,  U_FADE_TIME,  nullptr,       0},
+    {"vel_cutoff",    "VEL>CUTOFF", SEC_FILTER, PK_POT,  0,    pot(0.0f), 55,  U_PERCENT,    nullptr,       0},
     {"fenv_pitch",    "ENV>PITCH",  SEC_MOD,    PK_STEP, 25,   0,         56,  U_INT_SEMI,   nullptr,       0},
-    {"lfo_sync",      "SYNC",       SEC_LFO,    PK_STEP, 3,    0,         57,  U_STEP,       kSyncLabels,   0},
+    {"lfo_sync",      "LFO SYNC",   SEC_LFO,    PK_STEP, 3,    0,         57,  U_STEP,       kSyncLabels,   0},
     {"arp_mode",      "MODE",       SEC_ARP,    PK_STEP, 6,    0,         58,  U_STEP,       kArpLabels,    0},
     {"arp_tempo",     "TEMPO",      SEC_ARP,    PK_POT,  0,    pot(0.4f), 59,  U_BPM,        nullptr,       0},
     {"arp_octaves",   "OCTAVES",    SEC_ARP,    PK_STEP, 4,    0,         60,  U_STEP,       kArpOctaveLabels, 0},
     {"arp_gate",      "GATE",       SEC_ARP,    PK_POT,  0,    pot(0.474f), 61, U_GATE,      nullptr,       0},
     {"osc1_color",    "COLOR",      SEC_OSC1,   PK_STEP, 101,  0,         62,  U_INT_PERCENT, nullptr,      0},
-    {"osc2_macro",    "MACRO",      SEC_OSC2,   PK_STEP, 101,  0,         63,  U_INT_PERCENT, nullptr,      0},
+    {"osc2_macro",    "MACRO",      SEC_OSC2,   PK_POT,  0,    pot(0.0f), 63,  U_PW,         nullptr,       0},
     {"osc2_color",    "COLOR",      SEC_OSC2,   PK_STEP, 101,  0,         114, U_INT_PERCENT, nullptr,      0},
     {"osc1_engine",   "ENGINE",     SEC_OSC1,   PK_STEP, 4,    0,         115, U_STEP,       kEngineLabels, 0},
     {"osc2_engine",   "ENGINE",     SEC_OSC2,   PK_STEP, 4,    0,         116, U_STEP,       kEngineLabels, 0},
@@ -135,13 +138,15 @@ const ParamDef kParams[P_COUNT] = {
     {"chorus_type",   "CHORUS TYPE", SEC_VOICE, PK_STEP, 2,    0,         18,  U_STEP,       kChorusLabels, 0},
     {"compress",      "COMPRESS",   SEC_FX2,    PK_STEP, 101,  0,         19,  U_INT_PERCENT, nullptr,      0},
     {"duck",          "DUCK",       SEC_MOD,    PK_STEP, 101,  0,         30,  U_INT_PERCENT, nullptr,      0},
-    {"sub_detune",    "SUB DETUNE", SEC_ENGINE, PK_STEP, 51,   25,        31,  U_INT_CENTS,  nullptr,       -25},
+    {"sub_detune",    "SUB TUNE",   SEC_OSC1,   PK_POT,  51,   pot(0.5f), 31,  U_INT_CENTS,  nullptr,       -25},
     {"vocoder",       "VOCODER",    SEC_FX2,    PK_STEP, 101,  0,         106, U_INT_PERCENT, nullptr,      0},
     {"vocoder_formant", "FORMANT",  SEC_FX2,    PK_STEP, 25,   12,        107, U_INT_SEMI,   nullptr,       -12},
     {"vocoder_consonants", "CONSONANTS", SEC_FX2, PK_STEP, 101, 50,       117, U_INT_PERCENT, nullptr,      0},
     {"vocoder_smooth", "SMOOTH",    SEC_FX2,    PK_STEP, 101,  35,        118, U_INT_PERCENT, nullptr,      0},
     {"detune_mode",   "DETUNE BY",  SEC_OSC2,   PK_STEP, 2,    0,         119, U_STEP,       kDetuneModeLabels, 0},
-    {"lfo_osc",       "LFO OSC",    SEC_LFO,    PK_STEP, 3,    LFOOSC_BOTH, 3, U_STEP,       kLfoOscLabels, 0},
+    {"lfo_osc",       "OSC",        SEC_LFO,    PK_STEP, 3,    LFOOSC_BOTH, 3, U_STEP,       kLfoOscLabels, 0},
+    {"lfo_vibrato",   "VIBRATO",    SEC_LFO,    PK_POT,  0,    pot(0.0f), 9,   U_PERCENT,    nullptr,       0},
+    {"osc1_fold",     "FOLD",       SEC_OSC1,   PK_POT,  0,    pot(0.0f), 80,  U_PERCENT,    nullptr,       0},
 };
 
 Params gParams;
@@ -169,8 +174,15 @@ bool Params::setFromCC(int id, int value7) {
 }
 
 float Params::frac(int id) const {
+  if (kParams[id].kind == PK_POT) return norm(id);
   int n = kParams[id].steps;
   return n > 1 ? (float)val[id] / (float)(n - 1) : 0.0f;
+}
+
+float Params::amount(int id) const {
+  const ParamDef& d = kParams[id];
+  if (d.kind == PK_STEP) return (float)(val[id] + d.intMin);
+  return (float)d.intMin + norm(id) * (float)(d.steps > 1 ? d.steps - 1 : 1);
 }
 
 int paramForCC(int cc) {

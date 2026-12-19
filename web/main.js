@@ -201,7 +201,7 @@ function checkLayoutAgainstFirmware() {
 // ---------------------------------------------------------------- panel
 
 async function loadPanel() {
-  layout = await (await fetch('layouts/a3.json')).json();
+  layout = await (await fetch('layouts/synth.json')).json();
   // the lettering is measured as the panel is built (the underside places a tile under each
   // name), so the panel's font must be in before it is
   try { await Promise.all(['700', '500'].map((w) => document.fonts.load(`${w} 3px "Orbitron"`))); } catch { /* fall back to the system font */ }
@@ -236,6 +236,7 @@ async function loadPanel() {
     controls.set(def.id, makeControl(rear, { ...def, x: 15 + k * 30, y: 9.5 }, layout.sizes, send));
   });
   applyView();
+  window.addEventListener('resize', applyView);
 }
 
 // ---------------------------------------------------------------- view: fit / 1:1
@@ -249,8 +250,15 @@ function applyView() {
     wrap.style.width = `${layout.panel.width * pxPerMm()}px`;
     wrap.style.maxWidth = 'none';
   } else {
+    // Fit: as wide as the window allows, but no taller than the space under the bar, so the
+    // whole panel shows without scrolling (a three-row layout is too tall at full width).
+    const stage = $('stage'), cs = getComputedStyle(stage);
+    const room = stage.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
     wrap.style.width = '';
-    wrap.style.maxWidth = '';
+    // (never below 60% of the width, though: on a phone held sideways that would leave the
+    // controls too small to use, and scrolling is the lesser evil)
+    const fit = Math.max((room * layout.panel.width) / layout.panel.height, 0.6 * stage.clientWidth);
+    wrap.style.maxWidth = room > 0 ? `${Math.min(1700, fit)}px` : '';
   }
   $('view-toggle').setAttribute('aria-pressed', String(oneToOne));
 }

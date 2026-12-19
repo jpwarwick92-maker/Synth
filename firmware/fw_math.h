@@ -24,6 +24,15 @@ inline int clampi(int x, int lo, int hi) { return x < lo ? lo : (x > hi ? hi : x
 inline float minf(float a, float b) { return a < b ? a : b; }
 inline float maxf(float a, float b) { return a > b ? a : b; }
 
+// A wavefolder: x is driven by `gain`, and whatever passes +1 or -1 is
+// mirrored back inside, as often as it takes (a triangle of period 4).
+// At a gain of 1 a wave within -1..1 comes out as it went in.
+inline float foldWave(float x, float gain) {
+  float t = (x * gain + 1.0f) * 0.25f;
+  t -= __builtin_floorf(t);
+  return 1.0f - 4.0f * absf(t - 0.5f);
+}
+
 inline uint32_t floatBits(float f) {
   uint32_t u;
   __builtin_memcpy(&u, &f, sizeof u);

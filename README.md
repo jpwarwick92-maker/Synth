@@ -12,7 +12,7 @@ and the panel layout can be played before any hardware exists.
 | `targets/web/` | Thin wrapper that builds the core as a WebAssembly module for the browser. |
 | `targets/teensy/` | Thin wrapper that builds the core for the Teensy 4.1 (PlatformIO). Compile-checked on every push; not yet run on a board. |
 | `web/` | The page. It is fake hardware only: it draws the panel, reports raw control positions and MIDI bytes, shows the firmware's display buffer, lights each control's label in the colour the firmware asks for, and plays its audio. It can also plug a microphone into the firmware's audio input, send it MIDI clock, and pass on what leaves by its MIDI out. |
-| `layouts/a3.json` | The panel layout in millimetres. The page draws whatever this file says. |
+| `layouts/synth.json` | The panel layout in millimetres: layout B, 444.31 x 302.6 mm, three rows of sections. The page draws whatever this file says. (Layout A3, the two-row panel before it, is `experiments/compact/a3-baseline.json`.) |
 | `layouts/hub.json`, `web/hub.html` | The clock hub's face (layout H3, 110 x 230 mm, one column of sections, no performance knobs) in the same format, and a mockup page that draws it with the synth page's panel code, runs the page tests' layout checks on it, shows its underside and shows it beside the synth. Its behaviour is a stand-in, not hub firmware. Served at `hub.html` after `make site`; `hub.html?layout=name` draws `layouts/name.json` instead. |
 | `tests/native/` | Engine and display tests that render audio and display frames with no browser. `make test` leaves the frames, and a few of the renders as sound files, in `build/out`. |
 | `tests/page/` | Page tests in a headless browser (mouse, touch, MIDI). |
@@ -104,7 +104,7 @@ LLVM and make are on the user PATH. `make site` and `make page-test` work.
 
 ## What the prototype covers
 
-The whole panel (layout A3) driving the voice: two oscillators plus sub and noise,
+The whole panel (layout B) driving the voice: two oscillators plus sub and noise,
 mixer, multimode filter (12 or 24 dB) with drive, filter and amp envelopes, one LFO,
 glide, and poly, mono and unison modes. The display shows a home screen with a live
 scope and a visual for each control as it moves.
@@ -127,26 +127,41 @@ scope and a visual for each control as it moves.
   distance: up to 10 Hz either way, and the beating is the same speed on every note
   (+2 Hz beats twice a second from the bottom of the keyboard to the top). Both are
   fine near the centre of the knob. The Detune picture says which, under the beats.
-  Unison detune and sub detune stay in cents.
+  Unison and Sub tune stay in cents.
 - **X-Mod** lets oscillator 2 bend oscillator 1's phase, even with oscillator 2's
   fader down.
 - **Arp** has its own section: Mode, Octaves, Tempo, Gate, Hold and Chord.
-- **LFO Sync** is a three-stop selector in the LFO section. FREE: one LFO that takes no
-  notice of the keys. KEY: it starts again when a note begins from silence. VOICE:
-  every voice has its own LFO, each a little out of step and a little off the others'
-  pace, so a held chord shimmers instead of moving as one.
-- **LFO Osc** (Mod page 2, encoder 1; controller 3) chooses which oscillators the LFO
-  moves when Target is PITCH or MACRO: OSC 1, BOTH (the default) or OSC 2. OSC 2 alone
-  on pitch beats against a steady oscillator 1, and with Sync on gives the sync sweep.
-  The sub follows oscillator 1. With Target on CUTOFF or AMP it has nothing to choose,
-  and its picture says so. Older patches load as BOTH. In layout B (an experiment) it is
-  a selector in the LFO section, in Sync's place, and Sync moves to this page.
+- **LFO Sync** (Mod page, encoder 1; controller 57) has three settings. FREE: one LFO
+  that takes no notice of the keys. KEY: it starts again when a note begins from
+  silence. VOICE: every voice has its own LFO, each a little out of step and a little
+  off the others' pace, so a held chord shimmers instead of moving as one. It was a
+  selector in the LFO section until layout B gave its place to LFO Osc.
+- **LFO Osc** (the Osc selector in the LFO section; controller 3) chooses which
+  oscillators the LFO moves when Target is PITCH or MACRO: 1, BOTH (the default) or 2.
+  2 alone on pitch beats against a steady oscillator 1, and with Sync on gives the sync
+  sweep. The sub follows oscillator 1. With Target on CUTOFF or AMP it has nothing to
+  choose, and its picture says so. Older patches load as BOTH.
+- **Vibrato** (LFO section; controller 9) is a second depth for the same LFO that always
+  goes to the pitch of both oscillators, whatever Target and Osc say, so the LFO can
+  sweep the filter while it adds vibrato. Full is two semitones either way; the display
+  shows the swing in cents.
+- **Fade** (LFO section) brings the LFO in, Vibrato with it, over up to five seconds
+  from the start of each note: delayed vibrato. It was on the Mod page before layout B.
+- **Fold** (Osc 1 section; controller 80) is a wavefolder on oscillator 1: the wave is
+  driven up to five times past full scale and folded back inside, which adds bright
+  overtones that move as Macro, the envelope or the LFO change the wave. At zero the
+  oscillator is untouched. Oscillator 2 has none.
 - **Chorus** is a knob in the Voice section, with a Type switch beside it. CHORUS is two
   slowly swept copies, one per side. ENSEMBLE is three, a third of a cycle apart, swept
   by a slow and a fast wave at once: a swirl with no one wobble to be heard in it.
-- **Sub pitch** is a selector beside the Sub fader: two octaves below oscillator 1, one
-  below, a fifth above, or an octave above. Sub detune (up to 25 cents either way) is
-  on the Engine page.
+- **Sub pitch** is a selector in the Osc 1 section: two octaves below oscillator 1, one
+  below, a fifth above, or an octave above. **Sub tune**, beside it, moves the sub up to
+  25 cents either way; the middle of the knob is in tune.
+- **Unison** (Voice section) sets how far apart the voices are tuned in unison mode,
+  up to 50 cents. **Vel amt** (Filter section) sets how much harder playing opens the
+  filter. Both, Sub tune, Fade and oscillator 2's Macro were stepped values on encoder
+  pages until layout B gave them knobs; patches and saved state from before load with
+  each where it was.
 - **Chord** remembers the shape of a chord. Hold a chord and press Chord; after that
   each single key plays that chord, moved to the key. With the arp running, one key
   arpeggiates it. Press Chord again to forget it.
@@ -156,8 +171,10 @@ scope and a visual for each control as it moves.
 
 The layout keeps knob, selector and encoder centres at least 22 mm apart and fader
 centres at least 17 mm apart, and the page tests fail if any label overlaps another
-label, a control, or its section's outline. The sections sit on a grid: two rows on
-five shared columns, with the same gap between every pair of neighbours. The panel is
+label, a control, or its section's outline. The sections sit on a grid: three rows,
+the two knob rows on shared columns, every row sharing the outer edges and the
+right-hand column, with the same gap between every pair of neighbours. The page fits
+the whole panel into the window; 1:1 shows it at its real size. The panel is
 676 x 230 mm. The band across the top, 39 mm deep, carries the two chrome badges
 (`badges` in the layout, pictures in `web/logo`, made from the outlines in `hardware/logo`):
 the piece's name in script (Dreamweaver, a placeholder) on the left and the SONAMBULISM
@@ -212,8 +229,7 @@ engines. The Wave selector and the timbre controls mean something different unde
 | Wavetable | table 1 to 5, and table 6: the drawing | position in the table | none |
 | Pluck | exciter: noise, soft, snap, string, pick, the drawing | damping | decay |
 
-Oscillator 1's Macro is the panel knob. Its Color, and oscillator 2's Macro and Color,
-are on page 2 of the Engine mode.
+Both oscillators' Macro are panel knobs. Their Color is on page 2 of the Engine mode.
 
 **Macro shapes the wave** under the VA engine, whichever wave is selected. At zero each
 wave is exactly what it was before Macro shaped it (tested bit for bit), and costs no more.
@@ -262,10 +278,9 @@ encoder restores its default.
 | FX 1 | Delay | time, tone, feedback, mix |
 | FX 2 | 1: Compressor + reverb | compressor, reverb size, reverb tone, reverb mix |
 | FX 2 | 2: Vocoder | amount, formant, consonants, smooth |
-| Mod | 1: Mod | LFO fade-in, velocity to cutoff, filter envelope to pitch, duck |
-| Mod | 2: LFO | LFO Osc (OSC 1, BOTH, OSC 2), (empty), (empty), (empty) |
-| Engine | 1: Voice | unison detune, sub detune, bend range, filter slope (12 dB, 24 dB, ladder) |
-| Engine | 2: Osc engines | osc 1 Color, Detune By (cents, Hz), osc 2 Macro, osc 2 Color |
+| Mod | Mod | LFO Sync (FREE, KEY, VOICE), (empty), filter envelope to pitch, duck |
+| Engine | 1: Voice | bend range, filter slope (12 dB, 24 dB, ladder), (empty), (empty) |
+| Engine | 2: Osc engines | osc 1 Color, Detune By (cents, Hz), (empty), osc 2 Color |
 | Engine | 3: Draw | the patch's drawing (see "The drawn wave") |
 | Patch | 1: Patch | slot (push to load), save here (push), guide lights, manual (push) |
 | Patch | 2: Name | cursor, (empty), letter, (empty) |

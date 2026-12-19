@@ -1,6 +1,10 @@
-# Compact experiment B: the re-flowed grid (`cb-reflow.json`)
+# Compact experiment B: the re-flowed grid (now `layouts/synth.json`)
 
-An experiment of 2026-12-14, not the design. Strategy B changes the panel's structure to win
+> **Since 2026-12-19 this is the design.** The file moved from `experiments/compact/cb-reflow.json`
+> to `layouts/synth.json`, the page draws it, and the firmware has its controls (see the end
+> of this note). Where these notes say `cb-reflow.json`, read `layouts/synth.json`.
+
+An experiment of 2026-12-14. Strategy B changes the panel's structure to win
 width: three rows of sections instead of two. The rules and the parts are layout A3's.
 
 **Revised the same day (the variant Jonathan picked):** the lever switches stand level with
@@ -297,3 +301,20 @@ three sections of four faders (21 mm pitch, set by the lettering) and the Contro
 (134 mm, set by the 77.2 mm display board with an encoder each side), 413 mm in all. The knob
 rows need 150 (LFO: three selectors) + 121 (Osc 2) + the shared right-hand column, 413 mm
 too. Both limits meet at the same width, so nothing is left to trade between the rows.
+
+## The firmware brought up to layout B (2026-12-19)
+
+- Panel controls 44 → 51 (64 controls with the encoders and buttons). LFO Osc took LFO
+  Sync's control number (40); LFO Sync went to the Mod page, encoder 1.
+- Fade, Vel>Cutoff, osc 2's Macro, Unison and Sub tune became knob values (0..4095) instead
+  of encoder steps. Unison and Sub tune still read in cents (`Params::amount`); the middle
+  half-cent of Sub tune is in tune.
+- New parameters: Vibrato (controller 9; the LFO to both oscillators' pitch, up to two
+  semitones either way, after Fade) and Fold (controller 80; a wavefolder on oscillator 1,
+  gain 1 to 5).
+- Patches are version 4 and state version 7; older ones load with the five values put where
+  they were on the knobs, and an old LFO Sync selector position is not taken for LFO Osc.
+- The Mod mode has one page now; Engine page 1 has bend range and filter slope on encoders
+  1 and 2, page 2 leaves encoder 3 empty.
+- Not done: dimming LFO Osc's stop LEDs while Target is CUTOFF or AMP. The firmware has no
+  stop LEDs yet (the selector boards' LEDs are still hardware only).
