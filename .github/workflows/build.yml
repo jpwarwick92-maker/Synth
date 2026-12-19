@@ -75,7 +75,13 @@ jobs:
         run: node tests/page/soak.mjs build/site
 
       - name: Page tests
-        run: node tests/page/run.mjs build/site build/out
+        # failed checks become annotations too (readable without signing in)
+        run: |
+          set -o pipefail
+          node tests/page/run.mjs build/site build/out 2>&1 | tee page-tests.log || {
+            grep -E 'FAIL|stopped' page-tests.log | head -10 | sed 's/^ */::error::/'
+            exit 1
+          }
 
       - name: Keep the built page
         uses: actions/upload-pages-artifact@v3
