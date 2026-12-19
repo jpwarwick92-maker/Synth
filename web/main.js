@@ -257,9 +257,10 @@ function applyView() {
     const stage = $('stage'), cs = getComputedStyle(stage);
     const room = stage.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
     wrap.style.width = '';
-    // (never below 60% of the width, though: on a phone held sideways that would leave the
-    // controls too small to use, and scrolling is the lesser evil)
-    const fit = Math.max((room * layout.panel.width) / layout.panel.height, 0.6 * stage.clientWidth);
+    // (on a very short screen, a phone held sideways, never below 60% of the width, though:
+    // fitted there the controls would be too small to use, and scrolling is the lesser evil)
+    const fitted = (room * layout.panel.width) / layout.panel.height;
+    const fit = room < 450 ? Math.max(fitted, 0.6 * stage.clientWidth) : fitted;
     wrap.style.maxWidth = room > 0 ? `${Math.min(1700, fit)}px` : '';
   }
   $('view-toggle').setAttribute('aria-pressed', String(oneToOne));
