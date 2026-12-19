@@ -41,6 +41,7 @@ jobs:
       # which anyone can read on the run's page without signing in.
       - name: Engine tests
         run: |
+          set -o pipefail
           make test 2>&1 | tee engine-tests.log || {
             grep -E '^ *FAIL|^[-+][^-+]' engine-tests.log | head -10 | sed 's/^ */::error::/'
             exit 1
