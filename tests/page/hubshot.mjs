@@ -3,7 +3,7 @@
 //
 //   node tests/page/hubshot.mjs build/hub-variants/x/site x out-dir
 //
-// The site must hold layouts/x.json (the hub variant) and layouts/a3.json (the synth it is
+// The site must hold layouts/x.json (the hub variant) and layouts/synth.json (the synth it is
 // shown beside). Prints the page's problem list (window.__hub.problems).
 import { createServer } from 'node:http';
 import { readFile, mkdir } from 'node:fs/promises';
@@ -28,7 +28,7 @@ const server = createServer(async (req, res) => {
 });
 await new Promise((r) => server.listen(0, '127.0.0.1', r));
 const hub = JSON.parse(await readFile(path.join(siteDir, `layouts/${name}.json`), 'utf8'));
-const synth = JSON.parse(await readFile(path.join(siteDir, 'layouts/a3.json'), 'utf8'));
+const synth = JSON.parse(await readFile(path.join(siteDir, 'layouts/synth.json'), 'utf8'));
 const browser = await chromium.launch();
 const url = `http://127.0.0.1:${server.address().port}/hub.html?layout=${name}`;
 

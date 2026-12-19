@@ -23,7 +23,7 @@ const server = createServer(async (req, res) => {
   } catch { res.writeHead(404); res.end(); }
 });
 await new Promise((r) => server.listen(0, '127.0.0.1', r));
-const layout = JSON.parse(await readFile(path.join(siteDir, 'layouts/a3.json'), 'utf8'));
+const layout = JSON.parse(await readFile(path.join(siteDir, 'layouts/synth.json'), 'utf8'));
 const browser = await chromium.launch();
 // about 4 px per mm, whatever the panel's size
 const page = await browser.newPage({ viewport: { width: Math.round(layout.panel.width * 4 + 200), height: Math.round(layout.panel.height * 4 + 600) } });

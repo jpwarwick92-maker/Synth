@@ -244,7 +244,7 @@ $('pair-toggle').addEventListener('click', async (e) => {
   const btn = e.currentTarget;
   const on = !$('pair').classList.contains('both');
   if (on && !synth) {
-    synth = await (await fetch('layouts/a3.json')).json();
+    synth = await (await fetch('layouts/synth.json')).json();
     const sc = buildPanel($('synth'), synth, () => {});
     for (const c of sc.values()) c.led(LED_IDLE);
   }

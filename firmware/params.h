@@ -98,15 +98,19 @@ enum ParamId : uint8_t {
   P_VOC_SMOOTH,
   // Engine page 2: what oscillator 2's Detune knob counts in
   P_DETUNE_MODE,
-  // Mod page 2: which oscillators the LFO moves when it goes to pitch or Macro
+  // which oscillators the LFO moves when it goes to pitch or Macro (a panel selector since layout B)
   P_LFO_OSC,
+  // panel knobs added with layout B: a second LFO depth that always goes to
+  // pitch, and a wavefolder on oscillator 1
+  P_LFO_VIBRATO,
+  P_OSC1_FOLD,
 
   P_COUNT,
 };
 
 // The parameters that have their own knob, fader, selector or switch on the
 // panel, in control order. A control's index is its place in this list.
-constexpr int kPanelCount = 44;
+constexpr int kPanelCount = 51;
 extern const uint8_t kPanelParams[kPanelCount];
 bool isPanelParam(int id);
 
@@ -187,7 +191,8 @@ struct ParamDef {
   const char* name;     // shown on the display
   uint8_t section;
   uint8_t kind;         // ParamKind
-  uint8_t steps;        // PK_STEP only
+  uint8_t steps;        // PK_STEP: how many stops. PK_POT with a U_INT_* unit: the
+                        // range it is shown over (intMin .. intMin + steps - 1), else 0
   uint16_t def;         // default raw value or step index
   uint8_t cc;           // MIDI controller number
   uint8_t unit;         // Unit
@@ -209,8 +214,11 @@ struct Params {
 
   float norm(int id) const { return (float)val[id] * (1.0f / (float)kPotMax); }
   int step(int id) const { return val[id]; }
-  // A stepped parameter as a fraction of its range, 0..1.
+  // Any parameter as a fraction of its range, 0..1 (a pot's is norm()).
   float frac(int id) const;
+  // A U_INT_* parameter's value in its own units (cents, semitones...):
+  // intMin + the step for a stepped one, the same range swept smoothly for a pot.
+  float amount(int id) const;
 };
 
 extern Params gParams;

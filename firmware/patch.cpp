@@ -16,6 +16,17 @@ int upgradeOldValue(int id, int value) {
   return value;
 }
 
+int upgradeToKnob(int id, int value) {
+  int steps = 0;
+  switch (id) {
+    case P_LFO_FADE: case P_VEL_CUTOFF: case P_OSC2_MACRO: steps = 101; break;  // were 0..100
+    case P_UNI_DETUNE: case P_SUB_DETUNE: steps = 51; break;                    // were 0..50 cents
+    default: return value;
+  }
+  value = clampi(value, 0, steps - 1);
+  return (value * kPotMax + (steps - 1) / 2) / (steps - 1);
+}
+
 const char kNameChars[] = " ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-";
 
 int nameCharIndex(char c) {
@@ -30,7 +41,9 @@ namespace {
 // Version 3: the drawing is stored after the values. Patches saved before
 // it are not loaded: the slots holding them read as empty (decided
 // 2026-11-27; they were test patches, and Macro now shapes waves it did not).
-constexpr uint8_t kPatchVersion = 3;
+// Version 4: Fade, Vel>Cutoff, osc 2's Macro, Unison and Sub tune are knobs (layout B);
+// a version 3 patch loads with them converted (see upgradeToKnob).
+constexpr uint8_t kPatchVersion = 4;
 static_assert(kPatchDrawBytes == kDrawPoints, "a patch stores every point of the drawing");
 constexpr int kTolerance = 102;      // 2.5% of a pot's travel counts as "at the patch"
 constexpr int kToleranceFine = 41;   // 1% for pitch
@@ -56,7 +69,7 @@ uint16_t rolling(uint16_t sum, uint16_t v) { return (uint16_t)(sum * 31u + v + 1
 // patch with fewer is a prefix: the ones it lacks come back as their defaults.
 bool patchRead(const uint8_t* src, uint32_t len, uint16_t* vals, char* name, int8_t* drawing = nullptr) {
   if (len < 5u + kPatchNameLen + 2u + kPatchDrawBytes + 2u || len > kPatchSize) return false;
-  if (src[0] != 'P' || src[1] != 'A' || src[2] != 'T' || src[3] != kPatchVersion) return false;
+  if (src[0] != 'P' || src[1] != 'A' || src[2] != 'T' || src[3] < 3 || src[3] > kPatchVersion) return false;
   int count = src[4];
   if (count < 1 || count > P_COUNT || len != 5u + kPatchNameLen + (uint32_t)count * 2u + kPatchDrawBytes + 2u) return false;
   uint16_t sum = 0;
@@ -81,7 +94,7 @@ bool patchRead(const uint8_t* src, uint32_t len, uint16_t* vals, char* name, int
     for (int i = 0; i < P_COUNT; ++i) {
       if (i < count) {
         int v = p[0] | (p[1] << 8);
-        vals[i] = (uint16_t)v;
+        vals[i] = (uint16_t)(src[3] < 4 ? upgradeToKnob(i, v) : v);
         p += 2;
       } else {
         vals[i] = kParams[i].def;
@@ -346,13 +359,16 @@ bool PatchPanel::stateValid(const uint8_t* src, uint32_t len) {
   return n >= 1 && n <= (uint32_t)kPanelCount && len >= base && len <= base + 2u + SET_COUNT;  // the bytes after the name came later
 }
 
-void PatchPanel::stateRead(const uint8_t* src, uint32_t len) {
+void PatchPanel::stateRead(const uint8_t* src, uint32_t len, bool beforeLayoutB) {
   if (!stateValid(src, len)) return;
   int n = src[0];
   const uint8_t* p = src + 1;
   for (int i = 0; i < n; ++i, p += 5) {
     int id = kPanelParams[i];
     const ParamDef& d = kParams[id];
+    // Before layout B this place held LFO Sync, which is now on the Mod page: the new
+    // selector starts live.
+    if (beforeLayoutB && id == P_LFO_OSC) continue;
     int hi = d.kind == PK_STEP ? d.steps - 1 : kPotMax;
     phys_[i] = (uint16_t)clampi(p[0] | (p[1] << 8), 0, hi);
     target_[i] = (uint16_t)clampi(p[2] | (p[3] << 8), 0, hi);

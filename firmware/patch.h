@@ -103,7 +103,8 @@ class PatchPanel {
   // ---- saved state ----
   uint32_t stateWrite(uint8_t* dst) const;
   static bool stateValid(const uint8_t* src, uint32_t len);
-  void stateRead(const uint8_t* src, uint32_t len);
+  // beforeLayoutB: saved by a build whose control order had LFO Sync where LFO Osc is now.
+  void stateRead(const uint8_t* src, uint32_t len, bool beforeLayoutB = false);
   // After parameters were set wholesale: every control live at its value.
   void syncToParams();
 
@@ -127,6 +128,10 @@ extern PatchPanel gPatch;
 // A value saved before Chorus became a pot and the sub gained its four
 // pitches, brought up to date (used for old saved state and old patches alike).
 int upgradeOldValue(int id, int value);
+// A value saved before layout B, when Fade, Vel>Cutoff, osc 2's Macro,
+// Unison and Sub tune were stepped values on encoder pages, as the position
+// of the knob each now has (patches before version 4, state before version 7).
+int upgradeToKnob(int id, int value);
 
 // The characters a patch name can hold, in the order the encoder steps through them.
 extern const char kNameChars[];
