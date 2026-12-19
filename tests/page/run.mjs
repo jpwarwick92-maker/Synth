@@ -184,9 +184,20 @@ try {
     check(await count('#panel .ctl.encoder') === 4, '4 push-encoders', String(await count('#panel .ctl.encoder')));
     check(await count('#panel .ctl.button') === 9, '9 buttons', String(await count('#panel .ctl.button')));
     check(await count('#rear .ctl.knob') === 1, 'rear-panel volume knob');
-    // in a laptop-sized window the panel shrinks so all of it shows (three rows are tall)
+    // in a laptop-sized window the panel shrinks so all of it shows (three rows are tall),
+    // including when the window starts that size (the top bar fills in after the panel is fitted)
     await page.setViewportSize({ width: 1500, height: 900 });
     await sleep(200);
+    {
+      const short = await context.newPage();
+      await short.setViewportSize({ width: 1500, height: 900 });
+      await short.goto(base);
+      await short.waitForFunction(() => window.__synth && window.__synth.loaded);
+      await sleep(500);
+      const qb = await short.locator('#panel').boundingBox(), tb = await short.locator('#stage').boundingBox();
+      check(qb.y + qb.height <= tb.y + tb.height + 1, 'opened in a shorter window, the whole panel shows', `panel ends at ${Math.round(qb.y + qb.height)}, the panel area at ${Math.round(tb.y + tb.height)}`);
+      await short.close();
+    }
     const pb = await page.locator('#panel').boundingBox(), sb = await page.locator('#stage').boundingBox();
     check(pb.y + pb.height <= sb.y + sb.height + 1, 'in a shorter window the whole panel shows without scrolling', `panel ends at ${Math.round(pb.y + pb.height)}, the window's panel area at ${Math.round(sb.y + sb.height)}`);
     await page.setViewportSize({ width: 1500, height: 1400 });

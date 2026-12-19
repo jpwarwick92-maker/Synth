@@ -236,7 +236,9 @@ async function loadPanel() {
     controls.set(def.id, makeControl(rear, { ...def, x: 15 + k * 30, y: 9.5 }, layout.sizes, send));
   });
   applyView();
-  window.addEventListener('resize', applyView);
+  // again whenever the space for the panel changes: a window resize, and also the top bar
+  // wrapping onto a second line once the build and audio details fill in
+  new ResizeObserver(applyView).observe($('stage'));
 }
 
 // ---------------------------------------------------------------- view: fit / 1:1
