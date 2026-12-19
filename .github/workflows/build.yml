@@ -37,8 +37,14 @@ jobs:
           fi
           clang++ --version
 
+      # Failed checks (and any drift in docs/controls.md) are also raised as annotations,
+      # which anyone can read on the run's page without signing in.
       - name: Engine tests
-        run: make test
+        run: |
+          make test 2>&1 | tee engine-tests.log || {
+            grep -E '^ *FAIL|^[-+][^-+]' engine-tests.log | head -10 | sed 's/^ */::error::/'
+            exit 1
+          }
 
       # The same tests with the compiler's memory checker switched on.
       - name: Engine tests under the sanitizers
