@@ -110,6 +110,24 @@ reverse" therefore fails for all seven until the firmware moves the five to the 
 gains Vibrato and Fold. The firmware was not changed for this
 experiment.
 
+## Revision of 2026-12-19: Osc in Sync's place
+
+The LFO's third selector, at 134.5, 83.7, is now **Osc** (`lfo_osc`, stops 1, BOTH, 2):
+which oscillators the LFO moves when Target is PITCH or MACRO. Sync (`lfo_sync`) leaves
+the panel for the Mod button's second page. Jonathan chose the swap: the oscillator choice
+changes the sound more and can be played, while Sync is mostly set once per patch. Vibrato
+stays on both oscillators whatever Osc says, so Depth on 2 and Vibrato together give two
+different pitch movements from one LFO.
+
+Same part, hole and selector board as before; the stop names are shorter (1 and 2 for FREE
+and VOICE), so Target's MACRO has a little more room on its right. With Target on CUTOFF
+or AMP the selector has nothing to do, and its stop lights should go out.
+
+The firmware has LFO Osc (controller 3) as a soft value on Mod page 2, since A3 is still
+the build. So the full run's firmware check now also lists `lfo_osc` as unknown to the
+firmware's panel and `lfo_sync` as missing from the layout, until the firmware takes up
+layout B. Quick check and underside: clear.
+
 ## What moved
 
 - **Three rows.** A3's knob row (640 mm of sections) is split in two. The fader row keeps

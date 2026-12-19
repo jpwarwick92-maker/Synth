@@ -29,7 +29,7 @@ const Page kPages[MB_COUNT][kMaxPages] = {
     /* FX 1   */ {{"DELAY", {P_DLY_TIME, P_DLY_TONE, P_DLY_FDBK, P_DLY_MIX}}, {nullptr, {}}},
     /* FX 2   */ {{"COMPRESSOR + REVERB", {P_COMPRESS, P_RVB_SIZE, P_RVB_TONE, P_RVB_MIX}},
                   {"VOCODER", {P_VOCODER, P_VOC_FORMANT, P_VOC_CONSONANTS, P_VOC_SMOOTH}}},
-    /* MOD    */ {{"MOD", {P_LFO_FADE, P_VEL_CUTOFF, P_FENV_PITCH, P_DUCK}}, {nullptr, {}}},
+    /* MOD    */ {{"MOD", {P_LFO_FADE, P_VEL_CUTOFF, P_FENV_PITCH, P_DUCK}}, {"LFO", {P_LFO_OSC, kNone, kNone, kNone}}},
     /* ENGINE */ {{"VOICE", {P_UNI_DETUNE, P_SUB_DETUNE, P_BEND_RANGE, P_FILT_SLOPE}},
                   {"OSC ENGINES", {P_OSC1_COLOR, P_DETUNE_MODE, P_OSC2_MACRO, P_OSC2_COLOR}},
                   // The DRAW page edits the patch's drawing: handled by drawTurn and drawPush.
@@ -838,7 +838,12 @@ void drawLfo() {
   plotWave(b, cycles, kLine, wave, depth);
   Str s;
   s.add("TO ");
-  s.add(kParams[P_LFO_DEST].labels[gParams.step(P_LFO_DEST)]);
+  int dest = gParams.step(P_LFO_DEST);
+  s.add(kParams[P_LFO_DEST].labels[dest]);
+  if ((dest == LFO_PITCH || dest == LFO_MACRO) && gParams.step(P_LFO_OSC) != LFOOSC_BOTH) {
+    s.add(" ");
+    s.add(kParams[P_LFO_OSC].labels[gParams.step(P_LFO_OSC)]);
+  }
   gfxText(8, 200, s.b, kGrey, 2);
   Str r;
   formatParam(P_LFO_RATE, r);
@@ -1173,6 +1178,28 @@ void drawLfoSync(const Box& b) {
   });
 }
 
+// LFO Osc: a line for each oscillator, swinging if the LFO moves it, flat if
+// not. With Target on CUTOFF or AMP neither moves, and the picture says so.
+void drawLfoOsc(const Box& b) {
+  int dest = gParams.step(P_LFO_DEST);
+  bool applies = dest == LFO_PITCH || dest == LFO_MACRO;
+  int mode = gParams.step(P_LFO_OSC);
+  const int labelW = 68;
+  for (int osc = 0; osc < 2; ++osc) {
+    Box row = {b.x + labelW, b.y + osc * (b.h / 2), b.w - labelW, b.h / 2};
+    bool moves = applies && (osc == 0 ? mode != LFOOSC_2 : mode != LFOOSC_1);
+    gfxText(b.x, row.y + row.h / 2 - 7, osc == 0 ? "OSC 1" : "OSC 2", moves ? kAccent : kGrey, 2);
+    midLine(row);
+    plotWave(row, 3.0f, moves ? kLine : kLineDim, [moves](float t) { return moves ? 0.8f * tabRead(gSine, frac01(t)) : 0.0f; });
+  }
+  if (!applies) {
+    Str s;
+    s.add("NO EFFECT ON ");
+    s.add(kParams[P_LFO_DEST].labels[dest]);
+    hint(b.y + b.h / 2 - 8, s.b);
+  }
+}
+
 // The filter's curve, drawn in a box of any size.
 void drawFilterIn(const Box& b) {
   Box keep = gF;
@@ -1291,6 +1318,7 @@ bool drawSoftPicture(int id, const Box& b) {
     case P_VEL_CUTOFF: drawVelocityLine(0.0f, gParams.frac(P_VEL_CUTOFF), b); return true;
     case P_FENV_PITCH: drawEnvPitch(b); return true;
     case P_LFO_SYNC: drawLfoSync(b); return true;
+    case P_LFO_OSC: drawLfoOsc(b); return true;
     case P_OSC1_COLOR:
     case P_OSC2_COLOR: {
       int osc = id == P_OSC1_COLOR ? 0 : 1;
@@ -1918,6 +1946,7 @@ void Ui::drawParamPopup(int id) {
     // ---- panel controls whose section would otherwise give them another control's picture ----
     case P_SUB_OCTAVE: drawSub(kPic); return;
     case P_LFO_SYNC: drawLfoSync(kPic); return;
+    case P_LFO_OSC: drawLfoOsc(kPic); return;
     case P_CHORUS: case P_CHORUS_TYPE: drawChorus(kPic); return;
     case P_XMOD: drawXmod(); return;
     case P_SYNC: drawSync(); return;

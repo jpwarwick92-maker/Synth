@@ -285,7 +285,7 @@
     { "id": "lfo_vibrato", "type": "knob", "x": 101.33, "y": 43.2, "label": "Vibrato" },
     { "id": "lfo_shape", "type": "selector", "x": 35, "y": 83.7, "label": "Shape", "stops": ["SIN", "TRI", "SAW", "SQR", "RND"], "icons": ["sine", "triangle", "sawdown", "square", "random"] },
     { "id": "lfo_destination", "type": "selector", "x": 84.5, "y": 83.7, "label": "Target", "stops": ["PITCH", "CUTOFF", "AMP", "MACRO"] },
-    { "id": "lfo_sync", "type": "selector", "x": 134.5, "y": 83.7, "label": "Sync", "stops": ["FREE", "KEY", "VOICE"] },
+    { "id": "lfo_osc", "type": "selector", "x": 134.5, "y": 83.7, "label": "Osc", "stops": ["1", "BOTH", "2"] },
     { "id": "lfo_fade", "type": "knob", "x": 134.5, "y": 43.2, "label": "Fade" },
 
     { "id": "voice_glide", "type": "knob", "x": 191, "y": 43.2, "label": "Glide" },

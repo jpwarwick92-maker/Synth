@@ -98,6 +98,8 @@ enum ParamId : uint8_t {
   P_VOC_SMOOTH,
   // Engine page 2: what oscillator 2's Detune knob counts in
   P_DETUNE_MODE,
+  // Mod page 2: which oscillators the LFO moves when it goes to pitch or Macro
+  P_LFO_OSC,
 
   P_COUNT,
 };
@@ -170,6 +172,10 @@ enum VoiceMode : uint8_t { MODE_POLY, MODE_MONO, MODE_UNI };
 // LFO_MACRO moves each oscillator's Macro: pulse width on the square, and
 // whatever Macro does on every other wave and engine.
 enum LfoDest : uint8_t { LFO_PITCH, LFO_CUTOFF, LFO_AMP, LFO_MACRO };
+// Which oscillators the LFO moves when Target is PITCH or MACRO. With Target
+// on CUTOFF or AMP there is nothing to choose. Vibrato, when it comes, is not
+// affected: it always moves both.
+enum LfoOsc : uint8_t { LFOOSC_1, LFOOSC_BOTH, LFOOSC_2 };
 enum LfoShape : uint8_t { LFOS_SINE, LFOS_TRI, LFOS_SAW, LFOS_SQUARE, LFOS_RANDOM, LFOS_COUNT };
 enum Engine : uint8_t { ENG_VA, ENG_FM, ENG_WAVETABLE, ENG_PLUCK, ENG_COUNT };
 enum ArpMode : uint8_t { ARP_OFF, ARP_UP, ARP_DOWN, ARP_UPDOWN, ARP_RANDOM, ARP_PLAYED };

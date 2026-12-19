@@ -883,6 +883,12 @@ static void testSoftPages() {
       saveFrame("mode_vocoder_off");
       press(c.button);
     }
+    if (!std::strcmp(c.button, "btn_mod")) {  // Mod has a second page, the LFO's oscillators
+      CHECK(fw::gUi.mode() == fw::MB_MOD && fw::gUi.page() == 1, "btn_mod: a second press should show the LFO page");
+      fw::tick(33);
+      saveFrame("mode_mod_lfo");
+      press(c.button);
+    }
     CHECK(fw::gUi.mode() == fw::MB_NONE, "%s: pressing the lit button should return home", c.button);
   }
 
@@ -5327,6 +5333,91 @@ static void testDetuneHz() {
   CHECK(fw::gParams.step(fw::P_DETUNE_MODE) == fw::DETUNE_HZ, "loading the patch should bring back Hz");
 }
 
+// LFO Osc (Mod page 2): which oscillators the LFO moves when Target is PITCH
+// or MACRO. Each oscillator is heard alone, a square, with the LFO at full
+// depth; an oscillator the LFO leaves alone must sound bit for bit as it does
+// with no LFO at all.
+static void testLfoOsc() {
+  auto heard = [](int osc, int dest, int lfoOsc, double depth) {
+    boot(48000);
+    cleanTone(fw::WAVE_SQR);
+    setSel("osc2_wave", fw::WAVE_SQR);
+    setSel("osc2_octave", 2);
+    setPot("mix_osc1", osc == 0 ? 1.0 : 0.0);
+    setPot("mix_osc2", osc == 1 ? 1.0 : 0.0);
+    setSel("lfo_destination", dest);
+    setStep(fw::P_LFO_OSC, lfoOsc);
+    setPot("lfo_depth", depth);
+    renderNew(0.05);
+    midi({0x90, 69, 100});
+    std::vector<float> x = renderNew(0.6);
+    midi({0x80, 69, 0});
+    return x;
+  };
+  static const char* const kOsc[3] = {"OSC 1", "BOTH", "OSC 2"};
+  static const char* const kDest[2] = {"pitch", "Macro"};
+  static const int kDests[2] = {fw::LFO_PITCH, fw::LFO_MACRO};
+
+  section("LFO Osc: on pitch and Macro, the LFO moves only the oscillators it names");
+  CHECK(fw::kParams[fw::P_LFO_OSC].def == fw::LFOOSC_BOTH, "the LFO should move both oscillators unless asked otherwise");
+  for (int d = 0; d < 2; ++d)
+    for (int osc = 0; osc < 2; ++osc) {
+      std::vector<float> still = heard(osc, kDests[d], fw::LFOOSC_BOTH, 0.0);
+      for (int mode = 0; mode < 3; ++mode) {
+        bool moves = osc == 0 ? mode != fw::LFOOSC_2 : mode != fw::LFOOSC_1;
+        std::vector<float> x = heard(osc, kDests[d], mode, 1.0);
+        double diff = rmsDiff(x, still);
+        if (moves)
+          CHECK(diff > 0.01, "%s on %s: oscillator %d should move (difference %.5f)", kOsc[mode], kDest[d], osc + 1, diff);
+        else
+          CHECK(x == still, "%s on %s: oscillator %d should be untouched, bit for bit (difference %.5f)", kOsc[mode], kDest[d], osc + 1, diff);
+      }
+    }
+
+  section("LFO Osc: on cutoff and amp it makes no difference");
+  for (int dest : {(int)fw::LFO_CUTOFF, (int)fw::LFO_AMP}) {
+    std::vector<float> one = heard(0, dest, fw::LFOOSC_1, 1.0), two = heard(0, dest, fw::LFOOSC_2, 1.0);
+    CHECK(one == two, "Target %s: OSC 1 and OSC 2 should sound the same", fw::kParams[fw::P_LFO_DEST].labels[dest]);
+  }
+
+  section("LFO Osc: on Mod page 2, encoder 1; its picture follows it, and says when Target leaves it nothing to do");
+  boot(48000);
+  fw::tick(2000);
+  press("btn_mod");
+  press("btn_mod");
+  fw::tick(2000);
+  CHECK(fw::gUi.mode() == fw::MB_MOD && fw::gUi.page() == 1, "two presses of Mod should show the LFO page");
+  saveFrame("page_mod_lfo");
+  std::vector<uint8_t> both = pictureRows(76, 154);
+  long greyBoth = countColour(fw::kGrey, 76, 154);
+  fw::encoderTurn(ctl("enc1"), 1);
+  fw::tick(33);
+  CHECK(fw::gParams.step(fw::P_LFO_OSC) == fw::LFOOSC_2, "encoder 1 on Mod page 2 should set LFO Osc");
+  CHECK(pictureRows(76, 154) != both, "the picture should change from BOTH to OSC 2");
+  saveFrame("soft_lfo_osc");
+  boot(48000);
+  setSel("lfo_destination", fw::LFO_CUTOFF);
+  fw::tick(2000);
+  press("btn_mod");
+  press("btn_mod");
+  fw::tick(2000);
+  saveFrame("soft_lfo_osc_cutoff");
+  long greyCutoff = countColour(fw::kGrey, 76, 154);
+  CHECK(greyCutoff > greyBoth + 300, "with Target on CUTOFF the picture should say LFO Osc has no effect (grey %ld, was %ld)",
+        greyCutoff, greyBoth);
+
+  section("LFO Osc: set by its MIDI controller, and stored in a patch (older patches, without it, load as BOTH)");
+  boot(48000);
+  CHECK(fw::paramForCC(3) == fw::P_LFO_OSC, "controller 3 should set LFO Osc");
+  midi({0xB0, 3, 0});
+  CHECK(fw::gParams.step(fw::P_LFO_OSC) == fw::LFOOSC_1, "controller 3 at 0 should choose OSC 1");
+  fw::gPatch.save(5);
+  midi({0xB0, 3, 127});
+  CHECK(fw::gParams.step(fw::P_LFO_OSC) == fw::LFOOSC_2, "controller 3 at 127 should choose OSC 2");
+  CHECK(fw::patchLoad(5), "set-up: the patch should load");
+  CHECK(fw::gParams.step(fw::P_LFO_OSC) == fw::LFOOSC_1, "loading the patch should bring back OSC 1");
+}
+
 int main(int argc, char** argv) {
   if (argc > 1 && !std::strcmp(argv[1], "--controls")) {
     printControls();
@@ -5371,6 +5462,7 @@ int main(int argc, char** argv) {
   testSecondReview();
   testWaveShapes();
   testDetuneHz();
+  testLfoOsc();
   testLfoShapes();
   testFilterControls();
   testArpAndHold();
