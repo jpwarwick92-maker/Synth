@@ -671,7 +671,7 @@ static void phraseBaseline() {
 }
 
 static void testEveryControl() {
-  section("AC4  each of the 44 panel controls changes the sound");
+  section("AC4  each of the 51 panel controls changes the sound");
   boot(48000);
   phraseBaseline();
   renderNew(0.05);
@@ -686,6 +686,16 @@ static void testEveryControl() {
   setPot("chorus", 0.7);
   renderNew(0.05);
   std::vector<float> baseChorus = phrase();
+  boot(48000);
+  phraseBaseline();
+  setSel("voice_mode", 2);
+  renderNew(0.05);
+  std::vector<float> baseUnison = phrase();
+  boot(48000);
+  phraseBaseline();
+  setSel("lfo_destination", fw::LFO_PITCH);
+  renderNew(0.05);
+  std::vector<float> basePitch = phrase();
   int silent = 0;
   for (int c = 0; c < fw::kFirstEncoder; ++c) {
     boot(48000);
@@ -696,7 +706,11 @@ static void testEveryControl() {
     if (arpOnly) setSel("arp_mode", fw::ARP_UP);
     bool chorusOnly = id == fw::P_CHORUS_TYPE;  // Chorus or Ensemble: tried with the chorus turned up
     if (chorusOnly) setPot("chorus", 0.7);
-    const std::vector<float>& base = arpOnly ? baseArp : chorusOnly ? baseChorus : basePlain;
+    bool unisonOnly = id == fw::P_UNI_DETUNE;  // how far apart the unison voices are: tried in unison mode
+    if (unisonOnly) setSel("voice_mode", 2);
+    bool pitchOnly = id == fw::P_LFO_OSC;      // which oscillators the LFO moves: tried with it on pitch
+    if (pitchOnly) setSel("lfo_destination", fw::LFO_PITCH);
+    const std::vector<float>& base = arpOnly ? baseArp : chorusOnly ? baseChorus : unisonOnly ? baseUnison : pitchOnly ? basePitch : basePlain;
     fw::ControlInfo info = fw::controlInfo(c);
     int cur = fw::controlGet(c);
     if (info.kind == fw::CK_SELECTOR) fw::controlSet(c, (cur + 1) % info.steps);
@@ -2175,9 +2189,11 @@ static void testOlderSavedState() {
   const int oldCount = 36;
   uint8_t blob[6 + oldCount * 2 + 2] = {'S', 'Y', 'N', 'T', 1, (uint8_t)oldCount};
   uint16_t sum = 0;
+  // the top step of each of the five values that were steps then (they are knobs since layout B)
+  auto oldTop = [](int i) { return i == fw::P_UNI_DETUNE || i == fw::P_SUB_DETUNE ? 50 : i == fw::P_LFO_FADE || i == fw::P_VEL_CUTOFF || i == fw::P_OSC2_MACRO ? 100 : -1; };
   for (int i = 0; i < oldCount; ++i) {
     const fw::ParamDef& d = fw::kParams[i];
-    uint16_t v = d.kind == fw::PK_STEP ? (uint16_t)(d.steps - 1) : (uint16_t)(900 + i * 7);
+    uint16_t v = oldTop(i) >= 0 ? (uint16_t)oldTop(i) : d.kind == fw::PK_STEP ? (uint16_t)(d.steps - 1) : (uint16_t)(900 + i * 7);
     if (i == fw::P_LFO_SHAPE) v = 2600;  // the first build stored Shape as a knob position: this one is in the SQUARE zone
     if (i == fw::P_SUB_OCTAVE) v = 1;    // and the sub as 0 = one octave down, 1 = two
     blob[6 + i * 2] = (uint8_t)(v & 0xFF);
@@ -2192,7 +2208,7 @@ static void testOlderSavedState() {
   int wrong = 0;
   for (int i = 0; i < oldCount; ++i) {
     const fw::ParamDef& d = fw::kParams[i];
-    uint16_t v = d.kind == fw::PK_STEP ? (uint16_t)(d.steps - 1) : (uint16_t)(900 + i * 7);
+    uint16_t v = oldTop(i) >= 0 ? (uint16_t)4095 : d.kind == fw::PK_STEP ? (uint16_t)(d.steps - 1) : (uint16_t)(900 + i * 7);
     if (i == fw::P_LFO_SHAPE || i == fw::P_SUB_OCTAVE) continue;
     wrong += fw::gParams.val[i] != v;
   }
