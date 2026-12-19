@@ -2771,7 +2771,7 @@ static void testPictures() {
       }
     }
   }
-  CHECK(shown == 24, "expected 24 values across the encoder pages, found %d", shown);
+  CHECK(shown == 25, "expected 25 values across the encoder pages, found %d", shown);
   CHECK(blind == 0, "%d encoder-page values have no picture of their own", blind);
   boot(48000);
   press("btn_fx1");
@@ -5388,23 +5388,28 @@ static void testLfoOsc() {
   fw::tick(2000);
   CHECK(fw::gUi.mode() == fw::MB_MOD && fw::gUi.page() == 1, "two presses of Mod should show the LFO page");
   saveFrame("page_mod_lfo");
-  std::vector<uint8_t> both = pictureRows(76, 154);
-  long greyBoth = countColour(fw::kGrey, 76, 154);
+  // (the page shows the scope until an encoder turns, so each picture is taken after a turn)
   fw::encoderTurn(ctl("enc1"), 1);
   fw::tick(33);
   CHECK(fw::gParams.step(fw::P_LFO_OSC) == fw::LFOOSC_2, "encoder 1 on Mod page 2 should set LFO Osc");
-  CHECK(pictureRows(76, 154) != both, "the picture should change from BOTH to OSC 2");
+  std::vector<uint8_t> two = pictureRows(76, 154);
+  long greyPitch = countColour(fw::kGrey, 76, 154);
   saveFrame("soft_lfo_osc");
+  fw::encoderTurn(ctl("enc1"), -1);
+  fw::tick(33);
+  CHECK(pictureRows(76, 154) != two, "the picture should change from OSC 2 to BOTH");
   boot(48000);
   setSel("lfo_destination", fw::LFO_CUTOFF);
   fw::tick(2000);
   press("btn_mod");
   press("btn_mod");
   fw::tick(2000);
+  fw::encoderTurn(ctl("enc1"), 1);
+  fw::tick(33);
   saveFrame("soft_lfo_osc_cutoff");
   long greyCutoff = countColour(fw::kGrey, 76, 154);
-  CHECK(greyCutoff > greyBoth + 300, "with Target on CUTOFF the picture should say LFO Osc has no effect (grey %ld, was %ld)",
-        greyCutoff, greyBoth);
+  CHECK(greyCutoff > greyPitch + 300, "with Target on CUTOFF the picture should say LFO Osc has no effect (grey %ld, on pitch %ld)",
+        greyCutoff, greyPitch);
 
   section("LFO Osc: set by its MIDI controller, and stored in a patch (older patches, without it, load as BOTH)");
   boot(48000);
