@@ -61,6 +61,7 @@ struct Synth::Patch {
   float lfoPitchAmt;     // semitones
   float lfoCutAmt;       // octaves
   float lfoPwAmt;        // added to pulse width, or to Macro on the other engines
+  bool lfoOsc1, lfoOsc2; // which oscillators the pitch and Macro amounts move (Lfo Osc)
   float lfoTremAmt;      // 0..1: how far the level is pulled down at the bottom of the swing
   float lfoFadeStep;     // how far the LFO fades in per block (1 = at once)
   float velCut;          // octaves at full velocity
@@ -1206,6 +1207,9 @@ void Synth::derive(Patch& p, int len) {
     case LFO_AMP: p.lfoTremAmt = depth; break;
     default: p.lfoPwAmt = depth * 0.4f; break;
   }
+  int lfoOsc = gParams.step(P_LFO_OSC);
+  p.lfoOsc1 = lfoOsc != LFOOSC_2;
+  p.lfoOsc2 = lfoOsc != LFOOSC_1;
   float fade = mapFadeTime(gParams.frac(P_LFO_FADE));
   p.lfoFadeStep = fade <= 0.0f ? 1.0f : blockSec / fade;
 
@@ -1459,6 +1463,10 @@ void Synth::renderVoice(Voice& v, int index, const Patch& p, float* outL, float*
   }
   float lfoNow = lfo * v.lfoAmt;
   float lfoPw = p.lfoPwAmt * lfoNow;
+  // Lfo Osc: the pitch and Macro swings reach only the oscillators it names.
+  float lfoPitch = p.lfoPitchAmt * lfoNow;
+  float lfoPitch1 = p.lfoOsc1 ? lfoPitch : 0.0f, lfoPitch2 = p.lfoOsc2 ? lfoPitch : 0.0f;
+  float lfoPw1 = p.lfoOsc1 ? lfoPw : 0.0f, lfoPw2 = p.lfoOsc2 ? lfoPw : 0.0f;
 
   // Drift: each voice is a little out of tune with the others, by a fixed
   // amount plus a slow wander, as the voices of an analog poly are.
@@ -1475,12 +1483,14 @@ void Synth::renderVoice(Voice& v, int index, const Patch& p, float* outL, float*
   // ---- pitch ----
   v.pitch += (v.target - v.pitch) * p.glideCoef;
   float detune = mode_ == MODE_UNI ? p.uniDetune * ((float)index * (2.0f / (float)(kNumVoices - 1)) - 1.0f) : 0.0f;
-  float base = v.pitch + p.bendSemis + p.lfoPitchAmt * lfoNow + detune - 69.0f;
+  // (each in the same order as when the LFO always moved both, so BOTH sounds bit for bit as before)
+  float base1 = v.pitch + p.bendSemis + lfoPitch1 + detune - 69.0f;
+  float base2 = v.pitch + p.bendSemis + lfoPitch2 + detune - 69.0f;
   // Env>Pitch moves both oscillators. With Sync on it moves only oscillator
   // 2, the one being reset, which is what makes the classic sync sweep.
   float sweep = p.fenvPitch * v.fenv.level;
-  float base1 = base + drift1 + (p.sync ? 0.0f : sweep);
-  float base2 = base + drift2 + sweep;
+  base1 = base1 + drift1 + (p.sync ? 0.0f : sweep);
+  base2 = base2 + drift2 + sweep;
   float invSr = 1.0f / sr_;
   float inc1 = minf(440.0f * exp2f_((base1 + p.oct1) * (1.0f / 12.0f)) * invSr, 0.45f);
   // Detune in Hz is added after the pitch is worked out, so oscillator 2 sits
@@ -1492,10 +1502,10 @@ void Synth::renderVoice(Voice& v, int index, const Patch& p, float* outL, float*
   OscRun r1, r2;
   // The LFO's MACRO destination moves pulse width on the square, and Macro
   // itself on every other wave and engine.
-  float pw1 = clampf(mapPulseWidth(p.macro1) + lfoPw, 0.05f, 0.95f);
-  float pw2 = clampf(mapPulseWidth(p.macro2) + lfoPw, 0.05f, 0.95f);
-  prepOsc(v.o1, r1, v.eng1, v.wave1, p.eng1, p.wave1, inc1, clampf(p.macro1 + lfoPw * 1.2f, 0.0f, 1.0f), p.color1, pw1);
-  prepOsc(v.o2, r2, v.eng2, v.wave2, p.eng2, p.wave2, inc2, clampf(p.macro2 + lfoPw * 1.2f, 0.0f, 1.0f), p.color2, pw2);
+  float pw1 = clampf(mapPulseWidth(p.macro1) + lfoPw1, 0.05f, 0.95f);
+  float pw2 = clampf(mapPulseWidth(p.macro2) + lfoPw2, 0.05f, 0.95f);
+  prepOsc(v.o1, r1, v.eng1, v.wave1, p.eng1, p.wave1, inc1, clampf(p.macro1 + lfoPw1 * 1.2f, 0.0f, 1.0f), p.color1, pw1);
+  prepOsc(v.o2, r2, v.eng2, v.wave2, p.eng2, p.wave2, inc2, clampf(p.macro2 + lfoPw2 * 1.2f, 0.0f, 1.0f), p.color2, pw2);
   setTable(v.sub, sawTableFor(incSub), true);
 
   // Cross-mod: oscillator 2's wave bends oscillator 1's phase. Like FM, it

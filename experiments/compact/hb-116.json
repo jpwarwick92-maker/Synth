@@ -1,0 +1,414 @@
+{
+  "name": "HB 116",
+  "description": "EXPERIMENT (the clock hub on compact layout B's rows, with an outputs row; not the design): 116 x 302.6 mm. Three sections on layout B's rows: Outputs in the first knob row (the run switches of outputs 1-4 on the knob line; Source, moved up from Clock, and Resync on the lower line), Tempo in the second (as hb-reflow.json) and Clock in the fader row (the display, then Beats and Bars, so the pair reads beats then bars). The Dreamcaster script and the SONAMBULISM badge stand stacked and smaller in the 24 mm band. The bottom margin is left clear: no REAR line. 3 rotary selectors, 4 lever switches, 1 large push-encoder, 3 buttons, 1 light, 2.4 inch display. See hb-116.md.",
+  "units": "mm",
+  "panel": {
+    "width": 116,
+    "height": 302.6
+  },
+  "rules": {
+    "knobSpacingMin": 22,
+    "faderSpacingMin": 17,
+    "letteringGapMin": 2.5,
+    "sectionPaddingBody": 5,
+    "sectionPaddingText": 3,
+    "sectionPaddingEnds": 5,
+    "engraveMinLine": 0.25,
+    "_engrave": "As layout A3: every legend, bracket, leader, border and title is raster-engraved through the black back of the TroLase Reverse face, and every drawn line is held to engraveMinLine.",
+    "_room": "As layout A3: lettering of different controls at least letteringGapMin apart; bodies sectionPaddingBody and lettering sectionPaddingText in from their section's sides; everything sectionPaddingEnds from the top and bottom borders.",
+    "grid": "Layout B's rows (cb-reflow.json) on a 116 mm panel: the badge band to y 24, then one 96 mm section per row: Outputs y 24-104.8, Tempo y 108.8-189.6, Clock y 193.6-292.6, with 10 mm margins and 4 mm gaps. Two control columns in every section, at x 34.75 and 80.25; the four lever switches 22 mm apart, centred on the panel.",
+    "note": "The levers sit on layout B's knob line (y 43.2). Source sits on its lower line (y 83.7) and Resync 2.7 mm higher (y 81), so their names share one baseline. The display window sits at the synth's display height (y 203.6) and Beats and Bars on its button line (y 265.6). The columns are set by two limits: Beats' leftmost stop name ('2') needs x 34.2 or more to stay 3 mm in from the section's side, and the Full Moon's body x 80.25 or less to stay 5 mm in. Run's switch is turned a quarter turn behind the panel (underRot 90) so its lugs clear the LED tile under Tap's name, as on H3."
+  },
+  "sizes": {
+    "knob": 15,
+    "knobLarge": 32,
+    "selector": 15,
+    "selectorStep": 30,
+    "encoder": 20,
+    "encoderLarge": 41,
+    "light": 7,
+    "faderCap": [
+      12,
+      20
+    ],
+    "faderSlot": 1.8,
+    "toggle": [
+      6,
+      11
+    ],
+    "toggleNut": 19.4,
+    "button": {
+      "nut": 19.6,
+      "actuator": 8.5
+    },
+    "labelY": {
+      "knob": 15.2,
+      "knobLarge": 21.9,
+      "selector": 15.2,
+      "button": 17.9,
+      "toggle": 19.8,
+      "fader": 46.1,
+      "encoderLarge": 27.2,
+      "light": 10.6
+    },
+    "selectorLeader": {
+      "elbow": 15,
+      "run": 3.5
+    },
+    "bracket": {
+      "width": 18.2,
+      "over": 0.8,
+      "turn": 0.83,
+      "_note": "as layout B (cb-reflow.json): 18.2 mm, the narrowest bracket that is one width over every fader name"
+    }
+  },
+  "underside": {
+    "note": "As layout A3's underside block, plus the Full Moon's encoder and the Beat light, except that the LED tiles and the selector boards sit behind the steel (2026-12-13). The lever switches' bodies and lever boards are layout B's (cb-reflow.json). The light has no body; its LED tile sits under the lens, and the lens, bracket and name are one lit pocket. back: what sits right behind the steel besides the parts (a button's packing nut), which tiles and boards keep clear of.",
+    "minGap": 1,
+    "bodies": {
+      "knob": {
+        "src": "Bourns PDB181, as layout A3",
+        "parts": [
+          {
+            "d": 17
+          },
+          {
+            "w": 11,
+            "h": 12.5,
+            "dy": -6.25
+          },
+          {
+            "w": 11,
+            "h": 4,
+            "dy": -14.5
+          }
+        ],
+        "shield": [
+          {
+            "d": 14
+          },
+          {
+            "w": 2.4,
+            "h": 3.8,
+            "dx": -7.8
+          }
+        ],
+        "steel": [
+          {
+            "w": 1.6,
+            "h": 3.2,
+            "dx": -7.8
+          }
+        ]
+      },
+      "selector": {
+        "src": "Alpha SR2612F, as layout A3",
+        "parts": [
+          {
+            "d": 26
+          }
+        ],
+        "shield": [
+          {
+            "d": 14.5
+          },
+          {
+            "d": 4,
+            "dx": -9.5
+          }
+        ],
+        "steel": [
+          {
+            "d": 3.4,
+            "dx": -9.5
+          }
+        ]
+      },
+      "encoderLarge": {
+        "src": "Bourns PEC11R-4220F-S0024 under the 41 mm Love My Switches Full Moon: the PEC11H's outline (same body), its nut hidden in a 14 mm shield hole well inside the knob's shadow",
+        "parts": [
+          {
+            "w": 13.6,
+            "h": 12
+          },
+          {
+            "w": 6,
+            "h": 16.5,
+            "dy": 0.25
+          }
+        ],
+        "shield": [
+          {
+            "d": 14
+          }
+        ]
+      },
+      "button": {
+        "src": "Love My Switches standard soft-touch foot switch, as layout A3",
+        "parts": [
+          {
+            "w": 13.5,
+            "h": 22.5,
+            "dy": -0.85
+          },
+          {
+            "w": 7.5,
+            "h": 8,
+            "dy": -16.1
+          }
+        ],
+        "shield": [
+          {
+            "d": 18
+          }
+        ],
+        "back": [
+          {
+            "d": 18,
+            "_note": "the packing nut right behind the steel, which tiles and boards keep clear of"
+          }
+        ]
+      },
+      "toggle": {
+        "src": "E-Switch 100 series, B13 bushing (datasheet p.6): 15/32-32NS thread, 11.38 long on a 12.24 base, keyed panel hole 11.91 with a 1.65 x 0.79 key; 12.7 x 6.86 body. Mounted through the whole stack: the body's base bears on the back of the steel and the dress nut on the face clamps everything, so no nut sits in the shield and its hole only clears the thread. (A 9/16 in. hex nut, 16.5 across the corners, on the steel instead would need a 17.5 hole.)",
+        "parts": [
+          {
+            "d": 12.3
+          },
+          {
+            "w": 6.9,
+            "h": 12.7
+          }
+        ],
+        "shield": [
+          {
+            "d": 12.5
+          }
+        ]
+      }
+    },
+    "display": {
+      "src": "red 2.4 inch SPI board, as layout A3",
+      "w": 77.2,
+      "h": 42.8,
+      "dx": 4.85
+    },
+    "selectorBoard": {
+      "src": "Generic lighting board, one design per stop grid for every project (2026-12-13): an odd board lights 1, 3 or 5 stops (0, +-30, +-60 degrees) and an even board 2, 4 or 6 (+-15, +-45, +-75), as the stops are centred on 12 o'clock at the switch's 30 degree step; stops is the most any selector has. 0.8 mm, clamped between the back of the steel and the selector's mounting face, registered by its bushing hole and the anti-rotation pin's hole. An SK6812MINI-E for every position, ledIn mm into the stop name from its leader (1.5, so it stays under a name as narrow as '1', 1.7 mm wide), and one under the selector's own name; only the used positions get a window in the steel and are lit. The outline is the hull of the LEDs (each led plus margin) and a disc of radius hub round the bushing. The resistor ladder is a separate small board on the switch's pins.",
+      "stops": 6,
+      "ledIn": 1.5,
+      "led": [
+        3.2,
+        2.8
+      ],
+      "margin": 1,
+      "hub": 12.7,
+      "bushing": 9.5,
+      "pin": {
+        "d": 3.4,
+        "dx": -9.5
+      },
+      "window": 4,
+      "nameWindow": 6,
+      "web": 1.5
+    },
+    "inlay": {
+      "src": "as layout A3",
+      "margin": 0.6,
+      "web": 1.5
+    },
+    "tile": {
+      "src": "LED tile rev A behind the steel (2026-12-13): its flat front taped to the back of the steel, the LED shining through a round window in the steel, its parts and wires free behind. The PET in front of the steel is left uncut over the windows, as a floor for the inlays.",
+      "size": [
+        12,
+        10
+      ],
+      "window": 6
+    },
+    "leverBoard": {
+      "src": "Lighting board for a lever switch behind the steel (2026-12-13). The generic selector board has no positions at 12 and 6 o'clock straight above and below the lever, and three LED tiles do not fit: OFF and the switch's name sit 6 mm apart, so their 10 mm tiles would overlap. So each lever switch gets one small 0.8 mm board, clamped like a selector's between the back of the steel and the switch body's base and registered by the keyed bushing hole: three SK6812MINI-E on the switch's axis, one under ON, one under OFF and one under the name, chained on the board so the switch takes one IN and one OUT like a tile. The outline is the hull of the LEDs (each led plus margin) and a disc of radius hub that backs the body's 12.24 base. It sits under the switch, so the B13 bushing's 11.38 thread loses 0.8 mm of its grip on the stack.",
+      "led": [
+        3.2,
+        2.8
+      ],
+      "margin": 1,
+      "hub": 7,
+      "bushing": 11.91,
+      "window": 4,
+      "nameWindow": 6
+    }
+  },
+  "sections": [
+    {
+      "title": "Outputs",
+      "x": 10,
+      "y": 24,
+      "w": 96,
+      "h": 80.8
+    },
+    {
+      "title": "Tempo",
+      "x": 10,
+      "y": 108.8,
+      "w": 96,
+      "h": 80.8
+    },
+    {
+      "title": "Clock",
+      "x": 10,
+      "y": 193.6,
+      "w": 96,
+      "h": 99,
+      "accent": "soft"
+    }
+  ],
+  "display": {
+    "x": 33.52,
+    "y": 203.6,
+    "w": 48.96,
+    "h": 36.72,
+    "bezel": 1.6
+  },
+  "controls": [
+    {
+      "id": "btn_tap",
+      "type": "button",
+      "x": 34.75,
+      "y": 127.3,
+      "label": "Tap"
+    },
+    {
+      "id": "btn_run",
+      "type": "button",
+      "x": 34.75,
+      "y": 165.6,
+      "label": "Run",
+      "underRot": 90
+    },
+    {
+      "id": "hub_beat",
+      "type": "light",
+      "x": 80.25,
+      "y": 119.9,
+      "label": "Beat"
+    },
+    {
+      "id": "hub_tempo",
+      "type": "encoder",
+      "size": "large",
+      "x": 80.25,
+      "y": 156.3,
+      "label": "Tempo"
+    },
+    {
+      "id": "hub_source",
+      "type": "selector",
+      "x": 34.75,
+      "y": 83.7,
+      "label": "Source",
+      "stops": [
+        "USB",
+        "MIDI",
+        "INT"
+      ]
+    },
+    {
+      "id": "hub_beats",
+      "type": "selector",
+      "x": 34.75,
+      "y": 265.6,
+      "label": "Beats",
+      "stops": [
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7"
+      ]
+    },
+    {
+      "id": "out1_run",
+      "type": "toggle",
+      "x": 25,
+      "y": 43.2,
+      "label": "1",
+      "stops": [
+        "OFF",
+        "ON"
+      ]
+    },
+    {
+      "id": "out2_run",
+      "type": "toggle",
+      "x": 47,
+      "y": 43.2,
+      "label": "2",
+      "stops": [
+        "OFF",
+        "ON"
+      ]
+    },
+    {
+      "id": "out3_run",
+      "type": "toggle",
+      "x": 69,
+      "y": 43.2,
+      "label": "3",
+      "stops": [
+        "OFF",
+        "ON"
+      ]
+    },
+    {
+      "id": "out4_run",
+      "type": "toggle",
+      "x": 91,
+      "y": 43.2,
+      "label": "4",
+      "stops": [
+        "OFF",
+        "ON"
+      ]
+    },
+    {
+      "id": "hub_bars",
+      "type": "selector",
+      "x": 80.25,
+      "y": 265.6,
+      "label": "Bars",
+      "stops": [
+        "1",
+        "2",
+        "4",
+        "8",
+        "16"
+      ]
+    },
+    {
+      "id": "btn_resync",
+      "type": "button",
+      "x": 80.25,
+      "y": 81,
+      "label": "Resync"
+    }
+  ],
+  "badges": [
+    {
+      "src": "logo/dreamcaster.svg",
+      "x": 25.8,
+      "y": 2,
+      "w": 64.4,
+      "h": 12.11,
+      "_note": "the Dreamcaster script at 70% of H3's (60% of the 107 mm drawing), centred: a new, smaller cut of the mirror piece"
+    },
+    {
+      "src": "logo/sonambulism.svg",
+      "x": 40.98,
+      "y": 15.31,
+      "w": 34.04,
+      "h": 3.81,
+      "_note": "the SONAMBULISM badge at 56% of its true size, centred under the script: a new, smaller piece, rebuilt rather than scaled (see hb-116.md)"
+    }
+  ]
+}

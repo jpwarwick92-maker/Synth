@@ -94,6 +94,7 @@ VA: wave, pulse width, none. FM: ratio, FM amount, feedback. Wavetable: table, p
 | `vocoder_consonants` | FX 2 | CONSONANTS | 0 to 100 | 117 |
 | `vocoder_smooth` | FX 2 | SMOOTH | 0 to 100 | 118 |
 | `detune_mode` | OSC 2 | DETUNE BY | CENTS, Hz | 119 |
+| `lfo_osc` | LFO | LFO OSC | OSC 1, BOTH, OSC 2 | 3 |
 
 ## Settings (Patch button, MIDI and Input pages)
 

@@ -185,15 +185,17 @@ function runChecks(layout, svg, under) {
       const d = Math.hypot(round[i].x - round[j].x, round[i].y - round[j].y);
       if (d < r.knobSpacingMin) problems.push(`${round[i].id}/${round[j].id} only ${d.toFixed(1)} mm apart`);
     }
+  // every row of sections on the same column edges, and one gap between all neighbours,
+  // however many rows there are (H3 has two; a hub on layout B's rows has three)
   const rows = new Map();
   for (const s of layout.sections) { if (!rows.has(s.y)) rows.set(s.y, []); rows.get(s.y).push(s); }
   const edges = [...rows.values()].map((row) => row.sort((p, q) => p.x - q.x).flatMap((s) => [s.x, s.x + s.w]).join(' '));
-  if (rows.size !== 2 || new Set(edges).size !== 1) problems.push(`section edges don't line up between the rows: ${edges.join(' | ')}`);
-  const gaps = new Set();
-  for (const row of rows.values()) for (let k = 1; k < row.length; k++) gaps.add(row[k].x - (row[k - 1].x + row[k - 1].w));
+  if (new Set(edges).size !== 1) problems.push(`section edges don't line up between the rows: ${edges.join(' | ')}`);
+  const gaps = new Set(), mmOf = (v) => +v.toFixed(3);
+  for (const row of rows.values()) for (let k = 1; k < row.length; k++) gaps.add(mmOf(row[k].x - (row[k - 1].x + row[k - 1].w)));
   const ys = [...rows.keys()].sort((p, q) => p - q);
-  gaps.add(ys[1] - (ys[0] + rows.get(ys[0])[0].h));
-  if (gaps.size !== 1) problems.push(`gaps between sections differ: ${[...gaps].join(', ')}`);
+  for (let k = 1; k < ys.length; k++) gaps.add(mmOf(ys[k] - (ys[k - 1] + Math.max(...rows.get(ys[k - 1]).map((s) => s.h)))));
+  if (gaps.size > 1) problems.push(`gaps between sections differ: ${[...gaps].join(', ')}`);
   const outside = layout.controls.filter((c) => !layout.sections.some((s) => c.x > s.x + 3 && c.x < s.x + s.w - 3 && c.y > s.y + 8 && c.y < s.y + s.h - 3));
   for (const c of outside) problems.push(`${c.id} is outside every section`);
   problems.push(...findClashes(svg));
@@ -237,20 +239,21 @@ $('under-toggle').addEventListener('click', (e) => {
   $('panelwrap').classList.toggle('show-under', on);
   e.currentTarget.setAttribute('aria-pressed', String(on));
 });
-let synthDrawn = false;
+let synth = null;
 $('pair-toggle').addEventListener('click', async (e) => {
+  const btn = e.currentTarget;
   const on = !$('pair').classList.contains('both');
-  $('pair').classList.toggle('both', on);
-  // both panels at one scale: widths in proportion to their millimetres, with a 20 mm gap
-  const total = 676 + 20 + layout.panel.width;
-  $('synthwrap').style.width = on ? `${(676 / total) * 100}%` : '';
-  $('synthwrap').style.marginRight = on ? `${(20 / total) * 100}%` : '';
-  $('panelwrap').style.width = on ? `${(layout.panel.width / total) * 100}%` : '';
-  e.currentTarget.setAttribute('aria-pressed', String(on));
-  if (on && !synthDrawn) {
-    synthDrawn = true;
-    const a3 = await (await fetch('layouts/a3.json')).json();
-    const sc = buildPanel($('synth'), a3, () => {});
+  if (on && !synth) {
+    synth = await (await fetch('layouts/a3.json')).json();
+    const sc = buildPanel($('synth'), synth, () => {});
     for (const c of sc.values()) c.led(LED_IDLE);
   }
+  $('pair').classList.toggle('both', on);
+  // both panels at one scale: widths in proportion to their millimetres (the synth's from its
+  // layout), with a 20 mm gap
+  const sw = synth.panel.width, total = sw + 20 + layout.panel.width;
+  $('synthwrap').style.width = on ? `${(sw / total) * 100}%` : '';
+  $('synthwrap').style.marginRight = on ? `${(20 / total) * 100}%` : '';
+  $('panelwrap').style.width = on ? `${(layout.panel.width / total) * 100}%` : '';
+  btn.setAttribute('aria-pressed', String(on));
 });

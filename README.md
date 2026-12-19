@@ -135,6 +135,12 @@ scope and a visual for each control as it moves.
   notice of the keys. KEY: it starts again when a note begins from silence. VOICE:
   every voice has its own LFO, each a little out of step and a little off the others'
   pace, so a held chord shimmers instead of moving as one.
+- **LFO Osc** (Mod page 2, encoder 1; controller 3) chooses which oscillators the LFO
+  moves when Target is PITCH or MACRO: OSC 1, BOTH (the default) or OSC 2. OSC 2 alone
+  on pitch beats against a steady oscillator 1, and with Sync on gives the sync sweep.
+  The sub follows oscillator 1. With Target on CUTOFF or AMP it has nothing to choose,
+  and its picture says so. Older patches load as BOTH. In layout B (an experiment) it is
+  a selector in the LFO section, in Sync's place, and Sync moves to this page.
 - **Chorus** is a knob in the Voice section, with a Type switch beside it. CHORUS is two
   slowly swept copies, one per side. ENSEMBLE is three, a third of a cycle apart, swept
   by a slow and a fast wave at once: a swirl with no one wobble to be heard in it.
@@ -256,7 +262,8 @@ encoder restores its default.
 | FX 1 | Delay | time, tone, feedback, mix |
 | FX 2 | 1: Compressor + reverb | compressor, reverb size, reverb tone, reverb mix |
 | FX 2 | 2: Vocoder | amount, formant, consonants, smooth |
-| Mod | Mod | LFO fade-in, velocity to cutoff, filter envelope to pitch, duck |
+| Mod | 1: Mod | LFO fade-in, velocity to cutoff, filter envelope to pitch, duck |
+| Mod | 2: LFO | LFO Osc (OSC 1, BOTH, OSC 2), (empty), (empty), (empty) |
 | Engine | 1: Voice | unison detune, sub detune, bend range, filter slope (12 dB, 24 dB, ladder) |
 | Engine | 2: Osc engines | osc 1 Color, Detune By (cents, Hz), osc 2 Macro, osc 2 Color |
 | Engine | 3: Draw | the patch's drawing (see "The drawn wave") |
