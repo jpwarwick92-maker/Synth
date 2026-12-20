@@ -27,7 +27,7 @@
     "encoder": 20,
     "faderCap": [
       12,
-      20
+      9
     ],
     "faderSlot": 1.8,
     "toggle": [
