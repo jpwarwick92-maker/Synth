@@ -27,9 +27,11 @@
     "encoder": 20,
     "faderCap": [
       12,
-      20
+      9
     ],
     "faderSlot": 1.8,
+    "faderSlotPlus": 16,
+    "_faderSlotPlus": "the slot cut through the face is the travel plus 16 mm, as long as the shield slot behind it (underside bodies.fader), so the cap (9 mm along the travel) never reaches its ends; names and their brackets sit below the slot",
     "toggle": [
       6,
       11

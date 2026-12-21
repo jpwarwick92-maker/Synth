@@ -232,7 +232,9 @@ function makeKnob(g, def, sizes, c, send) {
 function makeFader(g, def, sizes, c, send) {
   const travel = def.travel;
   const [capW, capH] = sizes.faderCap;
-  el('rect', { x: -sizes.faderSlot / 2, y: -travel / 2 - capH / 2, width: sizes.faderSlot, height: travel + capH, rx: 0.9, class: 'slot' }, g);
+  // the slot as cut in the face (travel plus faderSlotPlus), or else as long as the cap's sweep
+  const slotLen = travel + (sizes.faderSlotPlus ?? capH);
+  el('rect', { x: -sizes.faderSlot / 2, y: -slotLen / 2, width: sizes.faderSlot, height: slotLen, rx: 0.9, class: 'slot' }, g);
   const cap = el('g', {}, g);
   el('rect', { x: -capW / 2, y: -capH / 2, width: capW, height: capH, rx: 0.9, class: 'fcap' }, cap);
   el('line', { x1: -capW / 2 + 1.2, y1: 0, x2: capW / 2 - 1.2, y2: 0, class: 'fline' }, cap);
